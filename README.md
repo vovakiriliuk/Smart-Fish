@@ -1,4 +1,4 @@
-# Project Name
+# Smart Fish
 
 > Short one-line description of the project.
 
