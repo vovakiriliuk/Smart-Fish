@@ -1,7 +1,5 @@
 # Smart Fish
 
-> Short one-line description of the project.
-
 Student project. Full-stack monorepo: Vue 3 frontend + NestJS backend + MongoDB. Deployed on Railway.
 
 ## Tech Stack
