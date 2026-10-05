@@ -23,7 +23,9 @@ const themeOverrides: GlobalThemeOverrides = {
 <template>
   <n-config-provider :theme="darkTheme" :theme-overrides="themeOverrides">
     <n-message-provider>
+      <Header class="sticky top-0 right-0 z-50 backdrop-blur-md"/>
       <router-view />
+      <Footer />
     </n-message-provider>
   </n-config-provider>
 </template>
