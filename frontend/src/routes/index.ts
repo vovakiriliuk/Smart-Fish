@@ -9,5 +9,15 @@ export const router = createRouter({
       name: 'Home',
       component: () => import('../pages/HomePage.vue')
     },
+    {
+      path: routes.LOGIN,
+      name: 'Login',
+      component: () => import('../pages/LoginPage.vue')
+    },
+    {
+      path: routes.REGISTER,
+      name: 'Register',
+      component: () => import('../pages/RegisterPage.vue')
+    }
   ]
 })
