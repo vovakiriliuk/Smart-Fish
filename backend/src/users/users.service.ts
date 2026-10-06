@@ -2,14 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { User, UserDocument } from './schemas/user.schema';
+import { CreateUserData } from './interfaces/created-user-data.interface';
 import * as bcrypt from 'bcrypt';
-
-export interface CreateUserData {
-  username: string;
-  email: string;
-  passwordHash: string;
-  displayName: string;
-}
 
 @Injectable()
 export class UsersService {
