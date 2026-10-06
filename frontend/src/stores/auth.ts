@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import { AuthService } from '../services/AuthService';
 import type { User } from '../types/interfaces/user.interface';
-import type { LoginFormData, RegisterFormData } from '../types/types/auth.types';
+import type { LoginFormData, RegisterFormData } from '../types/types/auth.type';
 
 interface AuthState {
   user: User | null;

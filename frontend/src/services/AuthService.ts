@@ -1,5 +1,5 @@
 import { AxiosService } from './AxiosService';
-import type { LoginFormData, RegisterFormData } from '../types/types/auth.types';
+import type { LoginFormData, RegisterFormData } from '../types/types/auth.type';
 
 export const AuthService = {
   login(data: LoginFormData) {

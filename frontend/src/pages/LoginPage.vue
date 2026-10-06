@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { useFormRules } from '../hooks/useFormRules';
 import { useAuthSubmit } from '../composables/useAuthSubmit';
-import type { LoginFormData } from '../types/types/auth.types';
+import type { LoginFormData } from '../types/types/auth.type';
 
 const { formRef, loading, handleSubmit } = useAuthSubmit();
 const rules = useFormRules('login');

@@ -1,6 +1,6 @@
 import type { FormRules } from 'naive-ui';
 import { validateZod } from '../utils/zodValidator';
-import { loginSchema, registerSchema } from '../types/schemas/auth.schemas';
+import { loginSchema, registerSchema } from '../types/schemas/auth.schema';
 
 export const useFormRules = (type: 'login' | 'register'): FormRules => {
   if (type === 'login') {
