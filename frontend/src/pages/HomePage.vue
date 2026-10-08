@@ -16,9 +16,7 @@ const navigateToRegister = () => {
 </script>
 
 <template>
-  <!-- Main landing container -->
   <main class="relative min-h-screen overflow-hidden bg-bg-primary text-text-primary">
-    <!-- Ambient background glow effects -->
     <div
       class="pointer-events-none absolute -top-40 left-1/2 h-[500px] w-[500px] -translate-x-1/2 rounded-full bg-accent/20 blur-[120px]"
     ></div>
@@ -26,9 +24,7 @@ const navigateToRegister = () => {
       class="pointer-events-none absolute top-1/3 -right-20 h-96 w-96 rounded-full bg-accent-2/15 blur-[100px]"
     ></div>
 
-    <!-- Hero Section -->
     <section class="relative mx-auto max-w-4xl px-6 pt-16 pb-16 text-center lg:pt-24 lg:pb-20">
-      <!-- Inline Brand Header: Fish Icon and Smartfish Name side-by-side -->
       <div class="mb-3 flex items-center justify-center gap-3 sm:gap-5">
         <i
           class="fa-solid fa-fish-fins text-5xl sm:text-7xl lg:text-8xl bg-gradient-to-r from-accent via-accent-2 to-teal-300 bg-clip-text text-transparent drop-shadow-lg leading-none"
@@ -38,12 +34,10 @@ const navigateToRegister = () => {
         </h1>
       </div>
 
-      <!-- Welcome Subtitle in white text placed underneath Smartfish -->
       <p class="mb-6 text-xl font-semibold text-text-primary sm:text-2xl lg:text-3xl">
         Ласкаво просимо!
       </p>
 
-      <!-- Description Subtitle with Plus Jakarta Sans typography -->
       <p 
         class="mx-auto mb-10 max-w-2xl text-base leading-relaxed tracking-wide text-text-secondary sm:text-xl"
         style="font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 400;"
@@ -51,7 +45,6 @@ const navigateToRegister = () => {
         Соціальна платформа для любителів рибалки. Діліться уловами, відмічайте секретні місця на карті та спілкуйтеся з рибалками по всій Україні.
       </p>
 
-      <!-- Action Navigation Buttons -->
       <div class="mb-14 flex flex-wrap justify-center gap-4">
         <n-button type="primary" size="large" class="px-8 font-semibold" @click="navigateToRegister">
           Приєднатися
@@ -61,9 +54,7 @@ const navigateToRegister = () => {
         </n-button>
       </div>
 
-      <!-- Social Proof Statistics Bar -->
       <div class="mx-auto grid max-w-2xl grid-cols-1 gap-4 rounded-2xl border border-border bg-bg-secondary/60 p-6 backdrop-blur-sm sm:grid-cols-3 sm:gap-6">
-        <!-- Metric 1: Active Anglers -->
         <div class="flex flex-col items-center justify-center">
           <div class="mb-1 flex items-center gap-2 text-accent">
             <i class="fa-solid fa-users text-sm"></i>
@@ -74,7 +65,6 @@ const navigateToRegister = () => {
           </p>
         </div>
 
-        <!-- Metric 2: Mapped Fishing Spots -->
         <div class="flex flex-col items-center justify-center border-t border-border/60 pt-4 sm:border-t-0 sm:border-x sm:border-border/60 sm:px-4 sm:pt-0">
           <div class="mb-1 flex items-center gap-2 text-accent-2">
             <i class="fa-solid fa-map-location-dot text-sm"></i>
@@ -85,7 +75,6 @@ const navigateToRegister = () => {
           </p>
         </div>
 
-        <!-- Metric 3: Logged Catches -->
         <div class="flex flex-col items-center justify-center border-t border-border/60 pt-4 sm:border-t-0 sm:pt-0">
           <div class="mb-1 flex items-center gap-2 text-teal-400">
             <i class="fa-solid fa-fish text-sm"></i>
@@ -98,7 +87,6 @@ const navigateToRegister = () => {
       </div>
     </section>
 
-    <!-- Platform Features Section -->
     <section class="relative mx-auto max-w-6xl px-6 pb-24">
       <div class="mb-14 text-center">
         <h2 class="text-3xl font-bold sm:text-4xl">Можливості платформи</h2>
@@ -107,9 +95,7 @@ const navigateToRegister = () => {
         </p>
       </div>
 
-      <!-- Feature Cards Grid -->
       <div class="grid gap-8 md:grid-cols-3">
-        <!-- Feature 1 -->
         <div class="rounded-2xl border border-border bg-bg-secondary p-8 transition hover:-translate-y-1 hover:border-accent/60">
           <div class="mb-6 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-accent/10 text-accent">
             <i class="fa-solid fa-trophy text-2xl"></i>
@@ -120,7 +106,6 @@ const navigateToRegister = () => {
           </p>
         </div>
 
-        <!-- Feature 2 -->
         <div class="rounded-2xl border border-border bg-bg-secondary p-8 transition hover:-translate-y-1 hover:border-accent/60">
           <div class="mb-6 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-accent/10 text-accent">
             <i class="fa-solid fa-map-location-dot text-2xl"></i>
@@ -131,7 +116,6 @@ const navigateToRegister = () => {
           </p>
         </div>
 
-        <!-- Feature 3 -->
         <div class="rounded-2xl border border-border bg-bg-secondary p-8 transition hover:-translate-y-1 hover:border-accent/60">
           <div class="mb-6 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-accent/10 text-accent">
             <i class="fa-solid fa-users text-2xl"></i>
