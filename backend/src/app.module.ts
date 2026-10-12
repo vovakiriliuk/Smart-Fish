@@ -7,6 +7,7 @@ import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { LikeModule } from './like/like.module';
 import { PostsModule } from './posts/posts.module';
+import { UploadModule } from './upload/upload.module';
 import * as Joi from 'joi';
 
 @Module({
@@ -20,6 +21,28 @@ import * as Joi from 'joi';
         JWT_EXPIRES_IN: Joi.string().required(),
         JWT_REFRESH_SECRET: Joi.string().required(),
         JWT_REFRESH_EXPIRES_IN: Joi.string().required(),
+        STORAGE_DRIVER: Joi.string().valid('local', 'r2').default('local'),
+        APP_URL: Joi.string().default('http://localhost:3000'),
+        R2_ACCOUNT_ID: Joi.string().when('STORAGE_DRIVER', {
+          is: 'r2',
+          then: Joi.required(),
+        }),
+        R2_ACCESS_KEY_ID: Joi.string().when('STORAGE_DRIVER', {
+          is: 'r2',
+          then: Joi.required(),
+        }),
+        R2_SECRET_ACCESS_KEY: Joi.string().when('STORAGE_DRIVER', {
+          is: 'r2',
+          then: Joi.required(),
+        }),
+        R2_BUCKET_NAME: Joi.string().when('STORAGE_DRIVER', {
+          is: 'r2',
+          then: Joi.required(),
+        }),
+        R2_PUBLIC_URL: Joi.string().when('STORAGE_DRIVER', {
+          is: 'r2',
+          then: Joi.required(),
+        }),
       }),
     }),
     MongooseModule.forRootAsync({
@@ -33,6 +56,7 @@ import * as Joi from 'joi';
     UsersModule,
     LikeModule,
     PostsModule,
+    UploadModule,
   ],
   controllers: [AppController],
   providers: [AppService],
