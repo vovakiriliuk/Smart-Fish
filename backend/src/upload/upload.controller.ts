@@ -12,7 +12,7 @@ import { UploadService } from './upload.service';
 import { AnyFilesInterceptor } from '@nestjs/platform-express';
 import { ImageValidationPipe } from './pipes/image-validation.pipe';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import multer from 'multer';
+import * as multer from 'multer';
 import type { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 import { MAX_IMAGE_SIZE, MAX_IMAGES_COUNT } from './constants/upload.constants';
 
