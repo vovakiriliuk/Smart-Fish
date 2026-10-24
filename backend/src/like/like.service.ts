@@ -3,11 +3,13 @@ import { Like, LikeDocument } from './schemas/like.schema';
 import { Model } from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
 import { CreateLikeDto } from './dto/create-like.dto';
+import { Post, PostDocument } from 'src/posts/schemas/post.schema';
 
 @Injectable()
 export class LikeService {
   constructor(
     @InjectModel(Like.name) private readonly likeModel: Model<Like>,
+    @InjectModel(Post.name) private readonly postModel: Model<PostDocument>,
   ) {}
 
   async createLike(
@@ -22,7 +24,10 @@ export class LikeService {
       throw e;
     }
 
-    // await this.postModel.updateOne({ _id: postId }, { $inc: { likeCount: 1 } });
+    await this.postModel.updateOne(
+      { _id: postId },
+      { $inc: { likesCount: 1 } },
+    );
     return like;
   }
 
@@ -33,7 +38,10 @@ export class LikeService {
     const like = await this.likeModel.findOneAndDelete({ userId, postId });
     if (!like) return null;
 
-    // await this.postModel.updateOne({ _id: postId }, { $inc: { likeCount: -1 } });
+    await this.postModel.updateOne(
+      { _id: postId, likesCount: { $gt: 0 } },
+      { $inc: { likesCount: -1 } },
+    );
     return like;
   }
 

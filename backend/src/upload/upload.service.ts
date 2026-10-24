@@ -11,14 +11,15 @@ import { STORAGE_DRIVER_TOKEN } from './interfaces/storage-driver.interface';
 import type { StorageDriver } from './interfaces/storage-driver.interface';
 import type { JwtPayload } from 'src/auth/interfaces/jwt-payload.interface';
 import { UploadedFileResult } from './interfaces/uploaded-file-result.interface';
-// import { UsersService } from 'src/users/users.service';
+import { UsersService } from 'src/users/users.service';
+import { UserRole } from 'src/users/schemas/user.schema';
 
 @Injectable()
 export class UploadService {
   constructor(
     @Inject(STORAGE_DRIVER_TOKEN)
     private readonly storageDriver: StorageDriver,
-    // private readonly usersService: UsersService,
+    private readonly usersService: UsersService,
   ) {}
 
   async uploadImages(
@@ -71,8 +72,11 @@ export class UploadService {
     }
 
     const isAuthor = user.sub === authorId;
-    // TODO: admin role check
-    if (!isAuthor /*&& !isAdmin*/) {
+
+    const dbUser = await this.usersService.findById(user.sub);
+    const isAdmin = dbUser?.role === UserRole.ADMIN;
+
+    if (!isAuthor && !isAdmin) {
       throw new ForbiddenException(
         'You do not have permission to delete this file',
       );

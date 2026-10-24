@@ -20,6 +20,11 @@ export enum FishingType {
   OTHER = 'other',
 }
 
+export enum UserRole {
+  USER = 'user',
+  ADMIN = 'admin',
+}
+
 @Schema({ timestamps: true })
 export class User {
   @Prop({ unique: true, required: true })
@@ -37,16 +42,16 @@ export class User {
   @Prop({ maxlength: 500, default: '' })
   bio!: string;
 
-  @Prop({ default: null })
+  @Prop({ type: String, default: null })
   avatarUrl?: string | null;
 
-  @Prop({ default: null })
+  @Prop({ type: String, default: null })
   coverUrl?: string | null;
 
-  @Prop({ enum: ExperienceLevel, default: null })
+  @Prop({ type: String, enum: ExperienceLevel, default: null })
   experienceLevel?: ExperienceLevel | null;
 
-  @Prop({ enum: FishingType, default: null })
+  @Prop({ type: String, enum: FishingType, default: null })
   favoriteFishingType?: FishingType | null;
 
   @Prop({ default: true })
@@ -60,6 +65,9 @@ export class User {
 
   @Prop({ default: 0 })
   followingCount!: number;
+
+  @Prop({ enum: UserRole, default: UserRole.USER })
+  role!: UserRole;
 
   @Prop()
   hashedRefreshToken?: string;

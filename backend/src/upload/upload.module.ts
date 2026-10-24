@@ -1,17 +1,14 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { STORAGE_DRIVER_TOKEN } from './interfaces/storage-driver.interface';
 import { LocalStorageDriver } from './drivers/local-storage.driver';
 import { R2StorageDriver } from './drivers/r2-storage.driver';
 import { UploadService } from './upload.service';
-// import { UsersModule } from 'src/users/users.module';
+import { UsersModule } from 'src/users/users.module';
 import { UploadController } from './upload.controller';
 
 @Module({
-  imports: [
-    ConfigModule,
-    // UsersModule,
-  ],
+  imports: [ConfigModule, forwardRef(() => UsersModule)],
   providers: [
     {
       provide: STORAGE_DRIVER_TOKEN,

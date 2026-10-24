@@ -18,6 +18,7 @@ import { UploadService } from '../upload/upload.service';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { PaginationDto } from '../posts/dto/pagination.dto';
+import { OptionalJwtAuthGuard } from 'src/auth/guards/optional-jwt-auth.guard';
 
 const AVATAR_MAX_SIZE = 5 * 1024 * 1024;
 const COVER_MAX_SIZE = 10 * 1024 * 1024;
@@ -35,10 +36,12 @@ export class UsersController {
     return this.usersService.findActiveByUsername(username);
   }
 
+  @UseGuards(OptionalJwtAuthGuard)
   @Get(':username/posts')
   async getUserPosts(
     @Param('username') username: string,
     @Query() query: PaginationDto,
+    @CurrentUser('sub') currentUserId?: string,
   ) {
     const user = await this.usersService.findActiveByUsername(username);
     const limit = query.limit ?? 20;
@@ -46,6 +49,7 @@ export class UsersController {
       (user._id as unknown as string).toString(),
       limit,
       query.cursor,
+      currentUserId,
     );
   }
 
@@ -54,7 +58,7 @@ export class UsersController {
     const user = await this.usersService.findActiveByUsername(username);
     const userId = (user._id as unknown as string).toString();
     const [counts, totalLikes] = await Promise.all([
-      this.usersService.getStats(user._id as any),
+      this.usersService.getStats(userId),
       this.postsService.getTotalLikesByUser(userId),
     ]);
 

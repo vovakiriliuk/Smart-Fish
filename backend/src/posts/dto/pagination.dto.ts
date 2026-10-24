@@ -1,5 +1,12 @@
 import { Type } from 'class-transformer';
-import { IsInt, IsMongoId, IsOptional, Max, Min } from 'class-validator';
+import {
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Max,
+  Min,
+} from 'class-validator';
 
 export class PaginationDto {
   @Type(() => Number)
@@ -9,7 +16,8 @@ export class PaginationDto {
   @IsOptional()
   limit?: number;
 
-  @IsMongoId()
+  @IsString()
+  @IsNotEmpty()
   @IsOptional()
   cursor?: string;
 }
