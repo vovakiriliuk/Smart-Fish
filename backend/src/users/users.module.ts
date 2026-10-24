@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { UsersService } from './users.service';
 import { UsersController } from './users.controller';
@@ -9,8 +9,8 @@ import { UploadModule } from '../upload/upload.module';
 @Module({
   imports: [
     MongooseModule.forFeature([{ name: User.name, schema: UserSchema }]),
-    PostsModule,
-    UploadModule,
+    forwardRef(() => PostsModule),
+    forwardRef(() => UploadModule),
   ],
   providers: [UsersService],
   controllers: [UsersController],

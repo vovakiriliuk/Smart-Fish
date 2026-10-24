@@ -13,9 +13,8 @@ import {
   ALLOWED_IMAGE_MIME_TYPES,
   ALLOWED_IMAGE_EXTENSIONS,
   MIME_TO_EXTENSIONS_MAP,
-  isAllowedMimeType,
-  isAllowedExtension,
 } from '../constants/upload.constants';
+import { isAllowedMimeType, isAllowedExtension } from '../utils/upload.utils';
 import { ValidationErrorDetail } from '../interfaces/validation-error-detail.interface';
 
 @Injectable()

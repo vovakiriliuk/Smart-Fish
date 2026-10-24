@@ -1,7 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { User, UserDocument } from './schemas/user.schema';
@@ -109,11 +106,7 @@ export class UsersService {
 
   async updateAvatar(userId: string, url: string): Promise<UserDocument> {
     const user = await this.userModel
-      .findByIdAndUpdate(
-        userId,
-        { $set: { avatarUrl: url } },
-        { new: true },
-      )
+      .findByIdAndUpdate(userId, { $set: { avatarUrl: url } }, { new: true })
       .select(SENSITIVE_FIELDS)
       .exec();
 
@@ -126,11 +119,7 @@ export class UsersService {
 
   async updateCover(userId: string, url: string): Promise<UserDocument> {
     const user = await this.userModel
-      .findByIdAndUpdate(
-        userId,
-        { $set: { coverUrl: url } },
-        { new: true },
-      )
+      .findByIdAndUpdate(userId, { $set: { coverUrl: url } }, { new: true })
       .select(SENSITIVE_FIELDS)
       .exec();
 
@@ -139,5 +128,20 @@ export class UsersService {
     }
 
     return user;
+  }
+
+  async incrementPostsCount(userId: string): Promise<void> {
+    await this.userModel
+      .findByIdAndUpdate(userId, { $inc: { postsCount: 1 } })
+      .exec();
+  }
+
+  async decrementPostsCount(userId: string): Promise<void> {
+    await this.userModel
+      .updateOne(
+        { _id: userId, postsCount: { $gt: 0 } },
+        { $inc: { postsCount: -1 } },
+      )
+      .exec();
   }
 }

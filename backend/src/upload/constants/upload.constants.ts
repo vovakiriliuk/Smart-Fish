@@ -27,11 +27,3 @@ export const MIME_TO_EXTENSIONS_MAP: Record<
   'image/png': ['.png'],
   'image/webp': ['.webp'],
 };
-
-export function isAllowedMimeType(mime: string): mime is AllowedImageMimeType {
-  return ALLOWED_IMAGE_MIME_TYPES.some((allowed) => allowed === mime);
-}
-
-export function isAllowedExtension(ext: string): ext is AllowedImageExtensions {
-  return ALLOWED_IMAGE_EXTENSIONS.some((allowed) => allowed === ext);
-}

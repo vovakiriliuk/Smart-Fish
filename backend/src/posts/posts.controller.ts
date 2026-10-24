@@ -5,6 +5,7 @@ import {
   UseGuards,
   Get,
   Param,
+  Patch,
   Delete,
   Query,
 } from '@nestjs/common';
@@ -16,6 +17,8 @@ import type { JwtPayload } from 'src/auth/interfaces/jwt-payload.interface';
 import { PaginationDto } from './dto/pagination.dto';
 import { ParseObjectIdPipe } from 'src/common/pipes/parse-object-id.pipe';
 import { SanitizeHtmlPipe } from 'src/common/pipes/sanitize-html.pipe';
+import { OptionalJwtAuthGuard } from 'src/auth/guards/optional-jwt-auth.guard';
+import { UpdatePostDto } from './dto/update-post.dto';
 
 @Controller('posts')
 export class PostsController {
@@ -30,16 +33,34 @@ export class PostsController {
     return this.postsService.create(createPostDto, userId);
   }
 
+  @UseGuards(OptionalJwtAuthGuard)
   @Get('feed/popular')
-  async getPopularFeed(@Query() query: PaginationDto) {
+  async getPopularFeed(
+    @Query() query: PaginationDto,
+    @CurrentUser('sub') userId?: string,
+  ) {
     const limit = query.limit ?? 20;
 
-    return this.postsService.getPopularFeed(limit, query.cursor);
+    return this.postsService.getPopularFeed(limit, query.cursor, userId);
   }
 
+  @UseGuards(OptionalJwtAuthGuard)
   @Get(':id')
-  async findOne(@Param('id', ParseObjectIdPipe) id: string) {
-    return this.postsService.findOne(id);
+  async findOne(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @CurrentUser('sub') userId?: string,
+  ) {
+    return this.postsService.findOne(id, userId);
+  }
+
+  @UseGuards(AuthGuard('jwt'))
+  @Patch(':id')
+  async update(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @Body(new SanitizeHtmlPipe()) updatePostDto: UpdatePostDto,
+    @CurrentUser('sub') userId: string,
+  ) {
+    return this.postsService.update(id, updatePostDto, userId);
   }
 
   @UseGuards(AuthGuard('jwt'))
