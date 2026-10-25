@@ -30,158 +30,69 @@ const handleDelete = () => {
 </script>
 
 <template>
-  <div class="post-page-container">
-    <div v-if="loading" class="loading-state">
+  <div class="max-w-[800px] mx-auto p-6">
+    <div v-if="loading" class="text-center py-16 px-5 flex flex-col items-center gap-4">
       <n-spin size="large" />
-      <p>Завантаження улову...</p>
+      <p class="text-gray-500">Завантаження улову...</p>
     </div>
 
-    <div v-else-if="error || !post" class="error-state">
-      <h2>Улов не знайдено 🔒</h2>
-      <p>{{ error || 'Цей пост не існує або був видалений.' }}</p>
+    <div v-else-if="error || !post" class="text-center py-16 px-5 flex flex-col items-center gap-4">
+      <h2 class="text-2xl font-semibold">Улов не знайдено 🔒</h2>
+      <p class="text-gray-600">{{ error || 'Цей пост не існує або був видалений.' }}</p>
       <n-button type="primary" @click="router.push('/')">На головну стрічку</n-button>
     </div>
 
-    <div v-else class="post-content">
-      <div class="back-link">
+    <div v-else>
+      <div class="mb-4">
         <n-button text @click="router.push('/')">← Назад до стрічки</n-button>
       </div>
 
-      <h1 class="post-title">{{ post.title }}</h1>
+      <h1 class="text-3xl font-bold mb-4 text-gray-800">{{ post.title }}</h1>
 
-     
       <ImageCarousel :images="post.images || []" />
 
-      <div class="details-card">
-        <h3>Деталі улову</h3>
-        <div class="details-grid">
-          <div v-if="post.fishType"><strong>Вид риби:</strong> {{ post.fishType }}</div>
-          <div v-if="post.weight"><strong>Вага:</strong> {{ post.weight }}</div>
-          <div v-if="post.bait"><strong>Приманка:</strong> {{ post.bait }}</div>
-          <div v-if="post.createdAt"><strong>Дата:</strong> {{ post.createdAt }}</div>
+      <div class="bg-gray-50 border border-gray-200 rounded-xl p-5 my-6">
+        <h3 class="font-semibold text-lg mb-3">Деталі улову</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4 text-gray-700">
+          <div v-if="post.fishType"><strong class="font-medium text-gray-900">Вид риби:</strong> {{ post.fishType }}</div>
+          <div v-if="post.weight"><strong class="font-medium text-gray-900">Вага:</strong> {{ post.weight }}</div>
+          <div v-if="post.bait"><strong class="font-medium text-gray-900">Приманка:</strong> {{ post.bait }}</div>
+          <div v-if="post.createdAt"><strong class="font-medium text-gray-900">Дата:</strong> {{ post.createdAt }}</div>
         </div>
 
-        <p v-if="post.content || post.description" class="post-description">
+        <p v-if="post.content || post.description" class="mt-3 leading-relaxed text-gray-800">
           {{ post.content || post.description }}
         </p>
 
-        <div v-if="post.tags && post.tags.length > 0" class="tags">
-          <span v-for="tag in post.tags" :key="tag" class="tag">#{{ tag }}</span>
+        <div v-if="post.tags && post.tags.length > 0" class="flex flex-wrap gap-2 mt-4">
+          <span v-for="tag in post.tags" :key="tag" class="bg-blue-50 text-blue-700 px-2.5 py-1 rounded-md text-sm font-medium">
+            #{{ tag }}
+          </span>
         </div>
       </div>
 
-      <div class="location-badge-container">
-        <span v-if="post.isLocationHidden" class="badge hidden">
+      <div class="my-5">
+        <span v-if="post.isLocationHidden" class="inline-block px-3.5 py-2 rounded-lg font-medium bg-yellow-100 text-yellow-800">
           Місце приховане 🔒
         </span>
-        <span v-else class="badge visible">
+        <span v-else class="inline-block px-3.5 py-2 rounded-lg font-medium bg-green-100 text-green-800">
           📍 {{ post.locationName || 'Локація вказана' }}
         </span>
       </div>
 
-      <div v-if="isAuthor(post.authorId)" class="author-actions">
+      <div v-if="isAuthor(post.authorId)" class="flex gap-3 my-6 pt-4 border-t border-gray-200">
         <n-button type="error" ghost @click="handleDelete">Видалити улов</n-button>
         <n-button type="primary" ghost @click="router.push(`/post/${post.id}/edit`)">
           Редагувати
         </n-button>
       </div>
 
-      <div class="comments-section">
-        <h3>Коментарі</h3>
-        <div class="comments-placeholder-box">
+      <div class="mt-8">
+        <h3 class="text-xl font-semibold mb-3">Коментарі</h3>
+        <div class="bg-gray-50 border border-dashed border-gray-300 rounded-lg p-5 text-center text-gray-500 mt-3">
           <p>Секція коментарів перебуває в розробці...</p>
         </div>
       </div>
     </div>
   </div>
 </template>
-
-<style scoped>
-.post-page-container {
-  max-width: 800px;
-  margin: 0 auto;
-  padding: 24px;
-}
-.loading-state, .error-state {
-  text-align: center;
-  padding: 60px 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-}
-.back-link {
-  margin-bottom: 16px;
-}
-.post-title {
-  font-size: 28px;
-  margin-bottom: 16px;
-}
-.details-card {
-  background: #fafafa;
-  border: 1px solid #eee;
-  border-radius: 12px;
-  padding: 20px;
-  margin: 20px 0;
-}
-.details-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 12px;
-  margin-bottom: 16px;
-}
-.post-description {
-  margin-top: 12px;
-  line-height: 1.6;
-  color: #333;
-}
-.tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 16px;
-}
-.tag {
-  background: #eef2f7;
-  color: #2b6cb0;
-  padding: 4px 10px;
-  border-radius: 6px;
-  font-size: 13px;
-}
-.location-badge-container {
-  margin: 20px 0;
-}
-.badge {
-  display: inline-block;
-  padding: 8px 14px;
-  border-radius: 8px;
-  font-weight: 500;
-}
-.badge.hidden {
-  background: #fff3cd;
-  color: #856404;
-}
-.badge.visible {
-  background: #d4edda;
-  color: #155724;
-}
-.author-actions {
-  display: flex;
-  gap: 12px;
-  margin: 24px 0;
-  padding-top: 16px;
-  border-top: 1px solid #eee;
-}
-.comments-section {
-  margin-top: 32px;
-}
-.comments-placeholder-box {
-  background: #f9f9f9;
-  border: 1px dashed #ccc;
-  border-radius: 8px;
-  padding: 20px;
-  text-align: center;
-  color: #666;
-  margin-top: 12px;
-}
-</style>

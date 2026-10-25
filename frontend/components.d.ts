@@ -14,6 +14,7 @@ declare module 'vue' {
     Footer: typeof import('./src/components/Footer.vue')['default']
     Header: typeof import('./src/components/Header.vue')['default']
     HelloWorld: typeof import('./src/components/HelloWorld.vue')['default']
+    ImageCarousel: typeof import('./src/components/ImageCarousel.vue')['default']
     Navbar: typeof import('./src/components/Navbar.vue')['default']
     NButton: typeof import('naive-ui')['NButton']
     NCarousel: typeof import('naive-ui')['NCarousel']
