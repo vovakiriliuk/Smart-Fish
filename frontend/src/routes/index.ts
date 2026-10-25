@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { routes } from './routes'
+import PostPage from '../pages/PostPage.vue'
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -18,6 +19,11 @@ export const router = createRouter({
       path: routes.REGISTER,
       name: 'Register',
       component: () => import('../pages/RegisterPage.vue')
+    },
+    {
+      path: '/post/:id',
+      name: 'PostDetails',
+      component: PostPage
     }
   ]
 })

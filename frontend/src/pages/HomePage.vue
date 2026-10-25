@@ -3,7 +3,6 @@ import { NButton } from 'naive-ui'
 import { useRouter } from 'vue-router'
 import { routes } from '../routes/routes'
 
-// Initialize Vue Router for navigation
 const router = useRouter()
 
 const navigateToLogin = () => {
