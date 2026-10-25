@@ -11,6 +11,7 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    EditProfileModal: typeof import('./src/components/profile/EditProfileModal.vue')['default']
     Footer: typeof import('./src/components/Footer.vue')['default']
     Header: typeof import('./src/components/Header.vue')['default']
     HelloWorld: typeof import('./src/components/HelloWorld.vue')['default']
@@ -31,7 +32,10 @@ declare module 'vue' {
     NSwitch: typeof import('naive-ui')['NSwitch']
     NTag: typeof import('naive-ui')['NTag']
     PostCard: typeof import('./src/components/PostCard.vue')['default']
+    ProfileHeader: typeof import('./src/components/profile/ProfileHeader.vue')['default']
+    ProfileStats: typeof import('./src/components/profile/ProfileStats.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
+    UserPostsGrid: typeof import('./src/components/profile/UserPostsGrid.vue')['default']
   }
 }
