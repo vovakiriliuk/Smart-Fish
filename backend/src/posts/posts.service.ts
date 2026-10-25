@@ -1,0 +1,387 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  forwardRef,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model, PipelineStage, Types } from 'mongoose';
+import { Post, PostDocument } from './schemas/post.schema';
+import { Location } from './schemas/location.schema';
+import { CreatePostDto } from './dto/create-post.dto';
+import { JwtPayload } from 'src/auth/interfaces/jwt-payload.interface';
+import { Like, LikeDocument } from 'src/like/schemas/like.schema';
+import { UsersService } from 'src/users/users.service';
+import { UserRole } from 'src/users/schemas/user.schema';
+import { UpdatePostDto } from './dto/update-post.dto';
+import { AggregatedPost } from './interfaces/aggregated-post.interface';
+
+@Injectable()
+export class PostsService {
+  constructor(
+    @InjectModel(Post.name) private readonly postModel: Model<PostDocument>,
+    @InjectModel(Like.name) private readonly likeModel: Model<LikeDocument>,
+    @Inject(forwardRef(() => UsersService))
+    private readonly usersService: UsersService,
+  ) {}
+
+  async create(createPostDto: CreatePostDto, userId: string) {
+    const createdPost = new this.postModel({
+      ...createPostDto,
+      author: userId,
+    });
+
+    const postText = createdPost.text;
+    const postImages = createdPost.images;
+    if (!postText?.trim() && !postImages?.length) {
+      throw new BadRequestException(
+        `Post should contain text or at least 1 image`,
+      );
+    }
+
+    const post = await createdPost.save();
+    await this.usersService.incrementPostsCount(userId);
+    await post.populate('author', 'username displayName avatarUrl');
+
+    return this.formatPost(post, userId, false);
+  }
+
+  async findOne(id: string, currentUserId?: string) {
+    const post = await this.postModel
+      .findById(id)
+      .populate('author', 'username displayName avatarUrl')
+      .exec();
+
+    if (!post) {
+      throw new NotFoundException(`Post with this ID not found`);
+    }
+
+    return this.postProcessSingle(post, currentUserId);
+  }
+
+  async update(id: string, updatePostDto: UpdatePostDto, userId: string) {
+    const post = await this.postModel.findById(id).exec();
+
+    if (!post) {
+      throw new NotFoundException(`Post with this ID not found`);
+    }
+
+    if (post.author.toString() !== userId) {
+      throw new ForbiddenException(
+        `You do not have permission to edit this post`,
+      );
+    }
+
+    const finalText =
+      updatePostDto.text !== undefined ? updatePostDto.text : post.text;
+    const finalImages =
+      updatePostDto.images !== undefined ? updatePostDto.images : post.images;
+
+    if (!finalText?.trim() && !finalImages?.length) {
+      throw new BadRequestException(
+        `Post should contain text or at least 1 image`,
+      );
+    }
+
+    if (updatePostDto.text !== undefined) {
+      post.text = updatePostDto.text;
+    }
+
+    if (updatePostDto.images !== undefined) {
+      post.images = updatePostDto.images;
+    }
+
+    if (updatePostDto.video !== undefined) {
+      post.video = updatePostDto.video;
+    }
+
+    if (updatePostDto.location !== undefined) {
+      post.location = updatePostDto.location;
+    }
+
+    if (updatePostDto.catchDetails !== undefined) {
+      post.catchDetails = updatePostDto.catchDetails;
+    }
+
+    if (updatePostDto.tags !== undefined) {
+      post.tags = updatePostDto.tags;
+    }
+
+    post.set('updatedAt', new Date());
+    await post.save();
+    await post.populate('author', 'username displayName avatarUrl');
+
+    return this.postProcessSingle(post, userId);
+  }
+
+  async remove(id: string, user: JwtPayload): Promise<void> {
+    const post = await this.postModel.findById(id).exec();
+
+    if (!post) {
+      throw new NotFoundException(`Post with this ID not found`);
+    }
+
+    if (
+      user.sub !== post.author.toString() &&
+      (await this.usersService.findById(user.sub))?.role !== UserRole.ADMIN
+    ) {
+      throw new ForbiddenException(
+        'You do not have permission to delete this post',
+      );
+    }
+
+    await Promise.all([
+      this.postModel.findByIdAndDelete(id).exec(),
+      this.likeModel.deleteMany({ postId: post._id }).exec(),
+      this.usersService.decrementPostsCount(post.author.toString()),
+    ]);
+  }
+
+  private encodePopularCursor(
+    score: number,
+    id: Types.ObjectId | string,
+  ): string {
+    return Buffer.from(`${score}_${String(id)}`).toString('base64url');
+  }
+
+  private decodePopularCursor(cursor: string): {
+    score: number;
+    id: Types.ObjectId;
+  } {
+    const decode = Buffer.from(cursor, 'base64url').toString('utf-8');
+    const [scoreStr, idStr] = decode.split('_');
+    const score = Number(scoreStr);
+
+    if (
+      !scoreStr ||
+      !idStr ||
+      Number.isNaN(score) ||
+      !Types.ObjectId.isValid(idStr)
+    ) {
+      throw new BadRequestException('Invalid cursor format');
+    }
+
+    return {
+      score,
+      id: new Types.ObjectId(idStr),
+    };
+  }
+
+  async getPopularFeed(limit: number, cursor?: string, currentUserId?: string) {
+    const bucketMs = 5 * 60 * 1000;
+    const now = new Date(Math.floor(Date.now() / bucketMs) * bucketMs);
+
+    let cursorData: { score: number; id: Types.ObjectId } | null = null;
+    if (cursor) {
+      cursorData = this.decodePopularCursor(cursor);
+    }
+
+    const pipeline: PipelineStage[] = [
+      {
+        $addFields: {
+          hoursAge: {
+            $max: [
+              0,
+              {
+                $divide: [{ $subtract: [now, '$createdAt'] }, 1000 * 60 * 60],
+              },
+            ],
+          },
+        },
+      },
+      {
+        $addFields: {
+          score: {
+            $round: [
+              {
+                $divide: [
+                  {
+                    $add: ['$likesCount', { $multiply: ['$commentsCount', 2] }],
+                  },
+                  { $pow: [{ $add: ['$hoursAge', 2] }, 1.5] },
+                ],
+              },
+              8,
+            ],
+          },
+        },
+      },
+    ];
+
+    if (cursorData) {
+      pipeline.push({
+        $match: {
+          _id: { $ne: cursorData.id },
+          $or: [
+            { score: { $lt: cursorData.score } },
+            {
+              score: cursorData.score,
+              _id: { $lt: cursorData.id },
+            },
+          ],
+        },
+      });
+    }
+
+    pipeline.push(
+      {
+        $sort: { score: -1, _id: -1 },
+      },
+      {
+        $limit: limit,
+      },
+    );
+
+    const posts = await this.postModel
+      .aggregate<AggregatedPost>(pipeline)
+      .exec();
+
+    await this.postModel.populate(posts, {
+      path: 'author',
+      select: 'username displayName avatarUrl',
+    });
+
+    const lastPost = posts.length > 0 ? posts[posts.length - 1] : null;
+    const nextCursor =
+      lastPost && posts.length === limit
+        ? this.encodePopularCursor(lastPost.score, lastPost._id)
+        : null;
+
+    const formattedPosts = await this.postProcessMany(posts, currentUserId);
+
+    return {
+      data: formattedPosts,
+      meta: {
+        limit,
+        nextCursor,
+      },
+    };
+  }
+
+  async getUserPosts(
+    authorId: string,
+    limit: number,
+    cursor?: string,
+    currentUserId?: string,
+  ) {
+    const query: Record<string, unknown> = { author: authorId };
+    if (cursor) {
+      if (!Types.ObjectId.isValid(cursor)) {
+        throw new BadRequestException('Invalid cursor format');
+      }
+      query['_id'] = { $lt: cursor };
+    }
+
+    const posts = await this.postModel
+      .find(query)
+      .sort({ _id: -1 })
+      .limit(limit)
+      .populate('author', 'username displayName avatarUrl')
+      .exec();
+
+    const nextCursor =
+      posts.length === limit ? String(posts[posts.length - 1]._id) : null;
+    const formattedPosts = await this.postProcessMany(posts, currentUserId);
+
+    return {
+      data: formattedPosts,
+      meta: {
+        limit,
+        nextCursor,
+      },
+    };
+  }
+
+  async getTotalLikesByUser(authorId: string): Promise<number> {
+    const result = await this.postModel
+      .aggregate<{ total: number }>([
+        { $match: { author: new Types.ObjectId(authorId) } },
+        { $group: { _id: null, total: { $sum: '$likesCount' } } },
+      ])
+      .exec();
+
+    return result.length > 0 ? result[0].total : 0;
+  }
+
+  private formatPost(
+    post: PostDocument | AggregatedPost,
+    currentUserId?: string,
+    likedByMe = false,
+  ) {
+    const postObj =
+      'toObject' in post && typeof post.toObject === 'function'
+        ? (post.toObject() as unknown as Record<string, unknown>)
+        : ({ ...post } as unknown as Record<string, unknown>);
+
+    const author = postObj.author;
+    const authorId =
+      author && typeof author === 'object' && '_id' in author
+        ? String(author._id)
+        : String(author);
+
+    const location = postObj.location as Location | undefined;
+    if (location?.isHidden === true && authorId !== currentUserId) {
+      const safeLocation = { ...location };
+      delete safeLocation.lat;
+      delete safeLocation.lng;
+      postObj.location = safeLocation;
+    }
+
+    delete postObj.score;
+    delete postObj.hoursAge;
+
+    return {
+      ...postObj,
+      likedByMe,
+    };
+  }
+
+  private async postProcessSingle(post: PostDocument, currentUserId?: string) {
+    let likedByMe = false;
+
+    if (currentUserId) {
+      const likeExists = await this.likeModel
+        .exists({
+          userId: new Types.ObjectId(currentUserId),
+          postId: post._id,
+        })
+        .exec();
+
+      likedByMe = Boolean(likeExists);
+    }
+
+    return this.formatPost(post, currentUserId, likedByMe);
+  }
+
+  private async postProcessMany(
+    posts: (PostDocument | AggregatedPost)[],
+    currentUserId?: string,
+  ) {
+    if (posts.length === 0) {
+      return [];
+    }
+
+    let likedSet = new Set<string>();
+
+    if (currentUserId) {
+      const postIds = posts.map((post) => post._id);
+
+      const userLikes = await this.likeModel
+        .find({
+          userId: new Types.ObjectId(currentUserId),
+          postId: { $in: postIds },
+        })
+        .select('postId')
+        .lean<{ postId: Types.ObjectId }[]>()
+        .exec();
+
+      likedSet = new Set(userLikes.map((l) => l.postId.toString()));
+    }
+
+    return posts.map((post) =>
+      this.formatPost(post, currentUserId, likedSet.has(post._id.toString())),
+    );
+  }
+}
