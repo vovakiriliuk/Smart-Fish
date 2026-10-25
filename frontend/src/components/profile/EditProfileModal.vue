@@ -3,6 +3,7 @@ import { ref, reactive } from 'vue';
 import { NModal, NForm, NFormItem, NInput, NSelect, NButton, useMessage } from 'naive-ui';
 import type { UserProfile, UpdateProfilePayload } from '../../types/types/profile.type';
 import { ProfileService } from '../../services/ProfileService';
+import { experienceOptions } from '../../constants/profile.constants';
 
 const props = defineProps<{
   show: boolean;
@@ -23,13 +24,6 @@ const formData = reactive<UpdateProfilePayload>({
   experienceLevel: props.profile.experienceLevel || 'Beginner',
   favoriteFishingType: props.profile.favoriteFishingType || '',
 });
-
-const experienceOptions = [
-  { label: 'Початківець (Beginner)', value: 'Beginner' },
-  { label: 'Любитель (Intermediate)', value: 'Intermediate' },
-  { label: 'Професіонал (Professional)', value: 'Professional' },
-  { label: 'Експерт (Expert)', value: 'Expert' }
-];
 
 const handleClose = () => {
   emit('update:show', false);

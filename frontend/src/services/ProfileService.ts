@@ -2,26 +2,8 @@ import { AxiosService } from './AxiosService';
 import type { UserProfile, UpdateProfilePayload } from '../types/types/profile.type';
 
 export const ProfileService = {
-  async getByUsername(username: string) {
-    return {
-      data: {
-        id: '1',
-        username: username,
-        displayName: 'Олександр Рибалка',
-        bio: 'Затятий спінінгіст. Люблю ранкові виходи на річку та тестування нових приманок.',
-        avatarUrl: '',
-        coverUrl: '',
-        experienceLevel: 'Professional',
-        favoriteFishingType: 'Спінінг',
-        stats: {
-          postsCount: 12,
-          followersCount: 340,
-          followingCount: 180,
-          totalLikes: 1450,
-        },
-        isOwner: true,
-      } as UserProfile
-    };
+  getByUsername(username: string) {
+    return AxiosService.get<UserProfile>(`/profile/${username}`);
   },
 
   updateProfile(data: UpdateProfilePayload) {

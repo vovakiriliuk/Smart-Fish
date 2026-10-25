@@ -1,14 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue';
 import { NSpin } from 'naive-ui';
-
-interface Post {
-  id: string;
-  title: string;
-  imageUrl?: string;
-  likesCount: number;
-  commentsCount: number;
-}
+import type { Post } from '../../types/post'
 
 defineProps<{
   username: string;
@@ -23,8 +16,24 @@ const loadMorePosts = () => {
   loading.value = true;
   setTimeout(() => {
     const newPosts: Post[] = [
-      { id: String(posts.value.length + 1), title: 'Ранковий вилов щуки', likesCount: 15, commentsCount: 3 },
-      { id: String(posts.value.length + 2), title: 'Чудове місце на річці', likesCount: 24, commentsCount: 7 }
+      {
+        id: String(posts.value.length + 1),
+        title: 'Ранковий вилов щуки',
+        description: 'Чудовий вихід на річку о 6 ранку.',
+        images: [],
+        tags: ['щука', 'спінінг'],
+        isLocationHidden: false,
+        createdAt: new Date().toISOString()
+      },
+      {
+        id: String(posts.value.length + 2),
+        title: 'Чудове місце на річці',
+        description: 'Вдалося спіймати декілька великих окунів.',
+        images: [],
+        tags: ['окунь', 'фідер'],
+        isLocationHidden: true,
+        createdAt: new Date().toISOString()
+      }
     ];
     posts.value.push(...newPosts);
     if (posts.value.length >= 10) {
@@ -64,16 +73,38 @@ onUnmounted(() => {
         :key="post.id"
         class="rounded-2xl border border-border bg-bg-secondary p-4 transition hover:border-accent/60"
       >
-        <div class="mb-3 h-40 rounded-xl bg-bg-tertiary flex items-center justify-center text-text-muted">
-          <i class="fa-solid fa-image text-3xl"></i>
+        <div class="mb-3 h-40 rounded-xl bg-bg-tertiary flex items-center justify-center text-text-muted overflow-hidden">
+          <img
+            v-if="post.images && post.images.length > 0"
+            :src="post.images[0]"
+            :alt="post.title"
+            class="h-full w-full object-cover"
+          />
+          <i v-else class="fa-solid fa-image text-3xl"></i>
         </div>
-        <h3 class="font-semibold text-text-primary mb-2">{{ post.title }}</h3>
-        <div class="flex items-center gap-4 text-xs text-text-secondary">
-          <span class="flex items-center gap-1">
-            <i class="fa-regular fa-heart text-accent"></i> {{ post.likesCount }}
+
+        <h3 class="font-semibold text-text-primary mb-1 line-clamp-1">{{ post.title }}</h3>
+        
+        <p v-if="post.description" class="text-xs text-text-secondary mb-3 line-clamp-2">
+          {{ post.description }}
+        </p>
+
+        <div class="flex flex-wrap gap-1 mb-3" v-if="post.tags && post.tags.length > 0">
+          <span
+            v-for="tag in post.tags"
+            :key="tag"
+            class="text-[10px] px-2 py-0.5 rounded-full bg-bg-tertiary text-accent"
+          >
+            #{{ tag }}
           </span>
-          <span class="flex items-center gap-1">
-            <i class="fa-regular fa-comment"></i> {{ post.commentsCount }}
+        </div>
+
+        <div class="flex items-center justify-between text-xs text-text-secondary pt-2 border-t border-border/40">
+          <span v-if="post.fishType" class="font-medium text-text-primary">
+            {{ post.fishType }} <span v-if="post.weight">({{ post.weight }} кг)</span>
+          </span>
+          <span v-else class="text-[11px] text-text-muted">
+            {{ new Date(post.createdAt).toLocaleDateString() }}
           </span>
         </div>
       </div>
