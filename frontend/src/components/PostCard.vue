@@ -1,7 +1,20 @@
-<script setup lang="ts">
+=<script setup lang="ts">
 import type { Post } from '../types/post'
+import LikeButton from './LikeButton.vue'
 
-defineProps<{ post: Post }>()
+const props = defineProps<{ post: Post }>()
+const emit = defineEmits<{
+  (e: 'update:post', updatedPost: Post): void
+}>()
+
+const handleLikeUpdate = (liked: boolean, count: number) => {
+  const updated = {
+    ...props.post,
+    likedByMe: liked,
+    likesCount: count
+  }
+  emit('update:post', updated)
+}
 </script>
 
 <template>
@@ -24,7 +37,7 @@ defineProps<{ post: Post }>()
     <p class="mb-3 text-[15px] leading-relaxed">{{ post.content || post.description }}</p>
 
     <p class="mb-3 text-sm text-accent-2">
-      <span v-if="post.isLocationHidden">Місце приховане 🔒</span>
+      <span v-if="post.isLocationHidden">Місце приховане <i class="fa-solid fa-lock"></i></span>
       <span v-else-if="post.locationName">📍 {{ post.locationName }}</span>
     </p>
 
@@ -38,8 +51,13 @@ defineProps<{ post: Post }>()
       </span>
     </div>
 
-    <footer class="flex gap-5 border-t border-border pt-3 text-sm text-text-secondary">
-      <span>❤️ {{ post.likesCount || 0 }}</span>
+    <footer class="flex items-center gap-5 border-t border-border pt-3 text-sm text-text-secondary">
+      <LikeButton 
+        :postId="post.id" 
+        :initialLiked="post.likedByMe ?? false" 
+        :initialCount="post.likesCount || 0" 
+        @update="handleLikeUpdate"
+      />
       <span>💬 {{ post.commentsCount || 0 }}</span>
     </footer>
   </article>

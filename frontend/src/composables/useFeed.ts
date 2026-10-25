@@ -16,13 +16,19 @@ export function useFeed() {
       const params = cursor ? { cursor } : {}
       const response = await AxiosService.get('/posts/feed/popular', { params })
       
+    
+      const responseData = response.data
+      const rawPosts = Array.isArray(responseData) 
+        ? responseData 
+        : (responseData.posts || [])
+
       if (cursor) {
-        posts.value = [...posts.value, ...response.data.posts]
+        posts.value = [...posts.value, ...rawPosts]
       } else {
-        posts.value = response.data.posts
+        posts.value = rawPosts
       }
       
-      nextCursor.value = response.data.nextCursor || null
+      nextCursor.value = responseData.nextCursor || null
     } catch (err: any) {
       error.value = err.response?.data?.message || 'Помилка завантаження стрічки'
     } finally {

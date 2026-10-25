@@ -9,8 +9,26 @@ import PostCard from '../components/PostCard.vue'
 const router = useRouter()
 const { posts, loading, error, nextCursor, fetchFeed } = useFeed()
 
-onMounted(() => {
-  fetchFeed()
+onMounted(async () => {
+  await fetchFeed()
+  
+  if (posts.value.length === 0) {
+    posts.value.push({
+      id: 'mock-123',
+      authorId: 'test-user',
+      authorName: 'Іван Рибалка',
+      title: 'Трофейна щука',
+      description: 'Тестуємо відображення лайків.',
+      locationName: 'Озеро Світязь',
+      isLocationHidden: false,
+      likesCount: 10,
+      likedByMe: false,
+      commentsCount: 3,
+      tags: ['тест'],
+      images: [],
+      createdAt: new Date().toISOString()
+    } as any)
+  }
 })
 
 const navigateToLogin = () => {
@@ -19,6 +37,10 @@ const navigateToLogin = () => {
 
 const navigateToRegister = () => {
   router.push(routes.REGISTER)
+}
+
+const handlePostUpdate = (index: number, updatedPost: any) => {
+  posts.value[index] = updatedPost
 }
 </script>
 
@@ -122,7 +144,12 @@ const navigateToRegister = () => {
       </div>
 
       <div class="flex flex-col gap-6">
-        <PostCard v-for="post in posts" :key="post.id" :post="post" />
+        <PostCard 
+          v-for="(post, index) in posts" 
+          :key="post.id" 
+          :post="post" 
+          @update:post="handlePostUpdate(index, $event)"
+        />
       </div>
 
       <div v-if="loading" class="mt-8 flex justify-center text-text-secondary">
