@@ -1,6 +1,6 @@
-import { createRouter, createWebHistory } from 'vue-router';
-import { routes } from './routes';
-import PostPage from '../pages/PostPage.vue';
+import { createRouter, createWebHistory } from 'vue-router'
+import { routes } from './routes'
+import PostPage from '../pages/PostPage.vue'
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -21,6 +21,11 @@ export const router = createRouter({
       component: () => import('../pages/RegisterPage.vue')
     },
     {
+      path: routes.CREATE_POST,
+      name: 'CreatePost',
+      component: () => import('../pages/CreatePostPage.vue')
+    },
+    {
       path: '/post/:id',
       name: 'PostDetails',
       component: PostPage
@@ -31,4 +36,4 @@ export const router = createRouter({
       component: () => import('../pages/ProfilePage.vue')
     }
   ]
-});
+})
