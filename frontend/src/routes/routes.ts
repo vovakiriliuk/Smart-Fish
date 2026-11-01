@@ -3,4 +3,5 @@ export const routes = {
   LOGIN: '/login',
   REGISTER: '/register',
   PROFILE: '/profile/:username',
+  CREATE_POST: '/post/create',
 };
