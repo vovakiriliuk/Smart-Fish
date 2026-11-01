@@ -21,9 +21,19 @@ export const router = createRouter({
       component: () => import('../pages/RegisterPage.vue')
     },
     {
+      path: routes.CREATE_POST,
+      name: 'CreatePost',
+      component: () => import('../pages/CreatePostPage.vue')
+    },
+    {
       path: '/post/:id',
       name: 'PostDetails',
       component: PostPage
+    },
+    {
+      path: routes.PROFILE,
+      name: 'Profile',
+      component: () => import('../pages/ProfilePage.vue')
     }
   ]
 })

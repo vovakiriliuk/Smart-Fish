@@ -1,5 +1,7 @@
 export const routes = {
-    HOME: '/',
-    LOGIN: '/login',
-    REGISTER: '/register',
-}
+  HOME: '/',
+  LOGIN: '/login',
+  REGISTER: '/register',
+  PROFILE: '/profile/:username',
+  CREATE_POST: '/post/create',
+};
