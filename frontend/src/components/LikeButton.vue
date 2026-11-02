@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { AxiosService } from '../services/AxiosService'
+import { routes } from '../routes/routes'
 
 const props = defineProps<{
   postId: string | number
@@ -28,8 +29,9 @@ watch(() => props.initialCount, (newVal) => {
 
 const handleLike = async () => {
   const token = localStorage.getItem('token') || sessionStorage.getItem('token')
-  if (!token) {
-    router.push('/login')
+  
+  if (!token || token === 'null' || token === 'undefined') {
+    router.push(routes.LOGIN || '/login')
     return
   }
 
@@ -52,10 +54,16 @@ const handleLike = async () => {
     } else {
       throw new Error()
     }
-  } catch {
+  } catch (err: any) {
     liked.value = previousLiked
     count.value = previousCount
     emit('update', liked.value, count.value)
+
+    if (err.response?.status === 401) {
+      localStorage.removeItem('token')
+      sessionStorage.removeItem('token')
+      router.push(routes.LOGIN || '/login')
+    }
   } finally {
     loading.value = false
   }

@@ -16,7 +16,6 @@ export function useFeed() {
       const params = cursor ? { cursor } : {}
       const response = await AxiosService.get('/posts/feed/popular', { params })
       
-    
       const responseData = response.data
       const rawPosts = Array.isArray(responseData) 
         ? responseData 

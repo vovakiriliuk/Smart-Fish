@@ -77,16 +77,38 @@ const handleSubmit = async () => {
     return;
   }
 
-  try {
+  const backendPayload = {
+    text: validationResult.data.title + (validationResult.data.content ? '\n\n' + validationResult.data.content : ''),
+    images: validationResult.data.images,
+    tags: validationResult.data.tags
+  } as any;
+
+  if (
+    validationResult.data.fishType || 
+    validationResult.data.weight || 
+    validationResult.data.length || 
+    validationResult.data.method || 
+    validationResult.data.bait
+  ) {
+    backendPayload.catchDetails = {
+      species: validationResult.data.fishType || undefined,
+      weight: validationResult.data.weight || undefined,
+      length: validationResult.data.length || undefined,
+      method: validationResult.data.method || undefined,
+      bait: validationResult.data.bait || undefined
+    };
+  }
+try {
     loading.value = true;
-    const response = await PostService.createPost(validationResult.data);
+    await PostService.createPost(backendPayload);
     message.success('Публікацію успішно створено!');
-    router.push(`/post/${response.data.id}`);
+    router.push('/');
   } catch (err: any) {
     message.error(err.response?.data?.message || 'Помилка при створенні публікації');
   } finally {
     loading.value = false;
   }
+  
 };
 </script>
 

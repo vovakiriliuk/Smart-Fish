@@ -11,22 +11,23 @@ interface AuthState {
 export const useAuthStore = defineStore('auth', {
   state: (): AuthState => ({
     user: null,
-    token: null,
+    token: localStorage.getItem('token'),
   }),
   actions: {
     async login(credentials: LoginFormData) {
       const response = await AuthService.login(credentials);
       this.user = response.data.user;
-      this.token = response.data.accessToken;
+      this.token = response.data.accessToken || response.data.token;
     },
     async register(userData: RegisterFormData) {
       const response = await AuthService.register(userData);
       this.user = response.data.user;
-      this.token = response.data.accessToken;
+      this.token = response.data.accessToken || response.data.token;
     },
     logout() {
       this.user = null;
       this.token = null;
+      AuthService.logout();
     }
   }
 });
