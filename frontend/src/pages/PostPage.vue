@@ -3,6 +3,7 @@ import { watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { usePost } from '../composables/usePost'
 import ImageCarousel from '../components/ImageCarousel.vue'
+import LikeButton from '../components/LikeButton.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -27,6 +28,13 @@ const handleDelete = () => {
     }
   }
 }
+
+const handleLikeUpdate = (liked: boolean, count: number) => {
+  if (post.value) {
+    post.value.likedByMe = liked
+    post.value.likesCount = count
+  }
+}
 </script>
 
 <template>
@@ -37,7 +45,7 @@ const handleDelete = () => {
     </div>
 
     <div v-else-if="error || !post" class="text-center py-16 px-5 flex flex-col items-center gap-4">
-      <h2 class="text-2xl font-semibold">Улов не знайдено 🔒</h2>
+      <h2 class="text-2xl font-semibold">Улов не знайдено <i class="fa-solid fa-lock"></i></h2>
       <p class="text-gray-600">{{ error || 'Цей пост не існує або був видалений.' }}</p>
       <n-button type="primary" @click="router.push('/')">На головну стрічку</n-button>
     </div>
@@ -71,13 +79,24 @@ const handleDelete = () => {
         </div>
       </div>
 
-      <div class="my-5">
-        <span v-if="post.isLocationHidden" class="inline-block px-3.5 py-2 rounded-lg font-medium bg-yellow-100 text-yellow-800">
-          Місце приховане 🔒
-        </span>
-        <span v-else class="inline-block px-3.5 py-2 rounded-lg font-medium bg-green-100 text-green-800">
-          📍 {{ post.locationName || 'Локація вказана' }}
-        </span>
+      <div class="my-5 flex items-center justify-between">
+        <div>
+          <span v-if="post.isLocationHidden" class="inline-block px-3.5 py-2 rounded-lg font-medium bg-yellow-100 text-yellow-800">
+            Місце приховане <i class="fa-solid fa-lock"></i>
+          </span>
+          <span v-else class="inline-block px-3.5 py-2 rounded-lg font-medium bg-green-100 text-green-800">
+            📍 {{ post.locationName || 'Локація вказана' }}
+          </span>
+        </div>
+
+        <div class="bg-white border border-gray-200 rounded-lg px-4 py-2 shadow-sm">
+          <LikeButton 
+            :postId="post.id" 
+            :initialLiked="post.likedByMe ?? false" 
+            :initialCount="post.likesCount || 0" 
+            @update="handleLikeUpdate"
+          />
+        </div>
       </div>
 
       <div v-if="isAuthor(post.authorId)" class="flex gap-3 my-6 pt-4 border-t border-gray-200">

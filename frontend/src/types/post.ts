@@ -19,4 +19,7 @@ export interface Post {
   authorId?: string | number
   authorName?: string
   createdAt: string
+  likesCount?: number
+  likedByMe?: boolean
+  commentsCount?: number
 }

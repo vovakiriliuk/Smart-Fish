@@ -1,35 +1,75 @@
 <script setup lang="ts">
-import type { Post } from '../data/mockPosts'
+import { ref } from 'vue'
+import type { Post } from '../types/post'
+import { AxiosService } from '../services/AxiosService'
 
-defineProps<{ post: Post }>()
+const props = defineProps<{ post: Post }>()
+const emit = defineEmits<{
+  (e: 'update:post', updatedPost: Post): void
+}>()
+
+const isLoading = ref(false)
+
+const toggleLike = async () => {
+  if (isLoading.value) return
+
+  const previousLiked = props.post.likedByMe ?? false
+  const previousCount = props.post.likesCount || 0
+
+  const nextLiked = !previousLiked
+  const nextCount = previousCount + (nextLiked ? 1 : -1)
+
+  emit('update:post', {
+    ...props.post,
+    likedByMe: nextLiked,
+    likesCount: nextCount
+  })
+
+  isLoading.value = true
+
+  try {
+    if (previousLiked) {
+      await AxiosService.delete(`/likes/${props.post.id}`)
+    } else {
+      await AxiosService.post('/likes', { postId: props.post.id })
+    }
+  } catch (err) {
+    emit('update:post', {
+      ...props.post,
+      likedByMe: previousLiked,
+      likesCount: previousCount
+    })
+  } finally {
+    isLoading.value = false
+  }
+}
 </script>
 
 <template>
   <article
-    class="rounded-2xl border border-border bg-bg-secondary p-5 transition
-           hover:-translate-y-0.5 hover:border-accent/60 hover:bg-bg-tertiary"
+    class="rounded-2xl border border-border bg-bg-secondary p-5 transition hover:-translate-y-0.5 hover:border-accent/60 hover:bg-bg-tertiary"
   >
     <header class="mb-3 flex items-center gap-3">
       <div
-        class="flex h-10 w-10 items-center justify-center rounded-full
-               bg-linear-to-br from-accent to-accent-2 font-bold text-bg-primary"
+        class="flex h-10 w-10 items-center justify-center rounded-full bg-linear-to-br from-accent to-accent-2 font-bold text-bg-primary"
       >
-        {{ post.author.displayName[0] }}
+        {{ post.authorName ? post.authorName[0].toUpperCase() : 'U' }}
       </div>
       <div>
-        <p class="font-semibold leading-tight">{{ post.author.displayName }}</p>
-        <p class="text-sm text-text-muted">@{{ post.author.username }}</p>
+        <p class="font-semibold leading-tight">{{ post.authorName || 'Користувач' }}</p>
       </div>
     </header>
 
-    <p class="mb-3 text-[15px] leading-relaxed">{{ post.text }}</p>
+    <h3 v-if="post.title" class="mb-2 text-lg font-bold">{{ post.title }}</h3>
 
-    <p v-if="post.location" class="mb-3 text-sm text-accent-2">
-      <span v-if="post.location.isHidden">Місце приховане 🔒</span>
-      <span v-else>📍 {{ post.location.name }}</span>
+    <p class="mb-3 text-[15px] leading-relaxed">{{ post.content || post.description }}</p>
+
+    <p class="mb-3 text-sm text-accent-2">
+      <span v-if="post.isLocationHidden">Місце приховане <i class="fa-solid fa-lock"></i></span>
+      <span v-else-if="post.locationName">📍 {{ post.locationName }}</span>
     </p>
 
-    <div class="mb-4 flex flex-wrap gap-2">
+    <div v-if="post.tags && post.tags.length > 0" class="mb-4 flex flex-wrap gap-2">
       <span
         v-for="tag in post.tags"
         :key="tag"
@@ -39,9 +79,18 @@ defineProps<{ post: Post }>()
       </span>
     </div>
 
-    <footer class="flex gap-5 border-t border-border pt-3 text-sm text-text-secondary">
-      <span>❤️ {{ post.likesCount }}</span>
-      <span>💬 {{ post.commentsCount }}</span>
+    <footer class="flex items-center gap-5 border-t border-border pt-3 text-sm text-text-secondary">
+      <button
+        type="button"
+        class="flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+        :class="post.likedByMe ? 'text-red-500' : 'hover:text-red-500'"
+        :disabled="isLoading"
+        @click="toggleLike"
+      >
+        <i :class="post.likedByMe ? 'fa-solid fa-heart' : 'fa-regular fa-heart'"></i>
+        <span>{{ post.likesCount || 0 }}</span>
+      </button>
+      <span>💬 {{ post.commentsCount || 0 }}</span>
     </footer>
   </article>
 </template>
