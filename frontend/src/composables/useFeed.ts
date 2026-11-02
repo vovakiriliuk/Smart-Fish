@@ -11,23 +11,30 @@ export function useFeed() {
   const fetchFeed = async (cursor?: string | null) => {
     loading.value = true
     error.value = null
-    
+
     try {
       const params = cursor ? { cursor } : {}
       const response = await AxiosService.get('/posts/feed/popular', { params })
-      
+
       const responseData = response.data
-      const rawPosts = Array.isArray(responseData) 
-        ? responseData 
-        : (responseData.posts || [])
+      
+      // Витягуємо пости з поля responseData.data
+      const rawPosts = responseData.data || responseData.posts || (Array.isArray(responseData) ? responseData : [])
+
+      // Прив'язуємо mongo _id до id для коректної роботи лайків
+      const formattedPosts = rawPosts.slice().map((post: any) => ({
+        ...post,
+        id: post.id || post._id
+      }))
 
       if (cursor) {
-        posts.value = [...posts.value, ...rawPosts]
+        posts.value = [...posts.value, ...formattedPosts]
       } else {
-        posts.value = rawPosts
+        posts.value = formattedPosts
       }
+
       
-      nextCursor.value = responseData.nextCursor || null
+      nextCursor.value = responseData.meta?.nextCursor || responseData.nextCursor || null
     } catch (err: any) {
       error.value = err.response?.data?.message || 'Помилка завантаження стрічки'
     } finally {

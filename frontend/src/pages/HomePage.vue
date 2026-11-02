@@ -11,24 +11,6 @@ const { posts, loading, error, nextCursor, fetchFeed } = useFeed()
 
 onMounted(async () => {
   await fetchFeed()
-  
-  if (posts.value.length === 0) {
-    posts.value.push({
-      id: 'mock-123',
-      authorId: 'test-user',
-      authorName: 'Іван Рибалка',
-      title: 'Трофейна щука',
-      description: 'Тестуємо відображення лайків.',
-      locationName: 'Озеро Світязь',
-      isLocationHidden: false,
-      likesCount: 10,
-      likedByMe: false,
-      commentsCount: 3,
-      tags: ['тест'],
-      images: [],
-      createdAt: new Date().toISOString()
-    } as any)
-  }
 })
 
 const navigateToLogin = () => {
@@ -146,7 +128,7 @@ const handlePostUpdate = (index: number, updatedPost: any) => {
       <div class="flex flex-col gap-6">
         <PostCard 
           v-for="(post, index) in posts" 
-          :key="post.id" 
+          :key="post.id || (post as any)._id" 
           :post="post" 
           @update:post="handlePostUpdate(index, $event)"
         />

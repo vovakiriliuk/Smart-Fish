@@ -1,19 +1,47 @@
-=<script setup lang="ts">
+<script setup lang="ts">
+import { ref } from 'vue'
 import type { Post } from '../types/post'
-import LikeButton from './LikeButton.vue'
+import { AxiosService } from '../services/AxiosService'
 
 const props = defineProps<{ post: Post }>()
 const emit = defineEmits<{
   (e: 'update:post', updatedPost: Post): void
 }>()
 
-const handleLikeUpdate = (liked: boolean, count: number) => {
-  const updated = {
+const isLoading = ref(false)
+
+const toggleLike = async () => {
+  if (isLoading.value) return
+
+  const previousLiked = props.post.likedByMe ?? false
+  const previousCount = props.post.likesCount || 0
+
+  const nextLiked = !previousLiked
+  const nextCount = previousCount + (nextLiked ? 1 : -1)
+
+  emit('update:post', {
     ...props.post,
-    likedByMe: liked,
-    likesCount: count
+    likedByMe: nextLiked,
+    likesCount: nextCount
+  })
+
+  isLoading.value = true
+
+  try {
+    if (previousLiked) {
+      await AxiosService.delete(`/likes/${props.post.id}`)
+    } else {
+      await AxiosService.post('/likes', { postId: props.post.id })
+    }
+  } catch (err) {
+    emit('update:post', {
+      ...props.post,
+      likedByMe: previousLiked,
+      likesCount: previousCount
+    })
+  } finally {
+    isLoading.value = false
   }
-  emit('update:post', updated)
 }
 </script>
 
@@ -52,12 +80,16 @@ const handleLikeUpdate = (liked: boolean, count: number) => {
     </div>
 
     <footer class="flex items-center gap-5 border-t border-border pt-3 text-sm text-text-secondary">
-      <LikeButton 
-        :postId="post.id" 
-        :initialLiked="post.likedByMe ?? false" 
-        :initialCount="post.likesCount || 0" 
-        @update="handleLikeUpdate"
-      />
+      <button
+        type="button"
+        class="flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+        :class="post.likedByMe ? 'text-red-500' : 'hover:text-red-500'"
+        :disabled="isLoading"
+        @click="toggleLike"
+      >
+        <i :class="post.likedByMe ? 'fa-solid fa-heart' : 'fa-regular fa-heart'"></i>
+        <span>{{ post.likesCount || 0 }}</span>
+      </button>
       <span>💬 {{ post.commentsCount || 0 }}</span>
     </footer>
   </article>
