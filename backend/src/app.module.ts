@@ -8,6 +8,8 @@ import { UsersModule } from './users/users.module';
 import { LikeModule } from './like/like.module';
 import { PostsModule } from './posts/posts.module';
 import { UploadModule } from './upload/upload.module';
+import { RedisModule } from './redis/redis.module';
+import { CommentsModule } from './comments/comments.module';
 import * as Joi from 'joi';
 
 @Module({
@@ -43,6 +45,11 @@ import * as Joi from 'joi';
           is: 'r2',
           then: Joi.required(),
         }),
+        REDIS_URL: Joi.string()
+          .uri({ scheme: ['redis', 'rediss'] })
+          .optional()
+          .allow(''),
+        COMMENTS_CACHE_TTL: Joi.number().integer().positive().default(300),
       }),
     }),
     MongooseModule.forRootAsync({
@@ -57,6 +64,8 @@ import * as Joi from 'joi';
     LikeModule,
     PostsModule,
     UploadModule,
+    RedisModule,
+    CommentsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

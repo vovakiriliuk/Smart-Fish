@@ -17,6 +17,8 @@ import { UsersService } from 'src/users/users.service';
 import { UserRole } from 'src/users/schemas/user.schema';
 import { UpdatePostDto } from './dto/update-post.dto';
 import { AggregatedPost } from './interfaces/aggregated-post.interface';
+import { CommentsService } from 'src/comments/comments.service';
+import { AUTHOR_POPULATE } from 'src/common/const/common.const';
 
 @Injectable()
 export class PostsService {
@@ -25,6 +27,8 @@ export class PostsService {
     @InjectModel(Like.name) private readonly likeModel: Model<LikeDocument>,
     @Inject(forwardRef(() => UsersService))
     private readonly usersService: UsersService,
+    @Inject(CommentsService)
+    private readonly commentsService: CommentsService,
   ) {}
 
   async create(createPostDto: CreatePostDto, userId: string) {
@@ -43,7 +47,7 @@ export class PostsService {
 
     const post = await createdPost.save();
     await this.usersService.incrementPostsCount(userId);
-    await post.populate('author', 'username displayName avatarUrl');
+    await post.populate('author', AUTHOR_POPULATE);
 
     return this.formatPost(post, userId, false);
   }
@@ -51,7 +55,7 @@ export class PostsService {
   async findOne(id: string, currentUserId?: string) {
     const post = await this.postModel
       .findById(id)
-      .populate('author', 'username displayName avatarUrl')
+      .populate('author', AUTHOR_POPULATE)
       .exec();
 
     if (!post) {
@@ -111,7 +115,7 @@ export class PostsService {
 
     post.set('updatedAt', new Date());
     await post.save();
-    await post.populate('author', 'username displayName avatarUrl');
+    await post.populate('author', AUTHOR_POPULATE);
 
     return this.postProcessSingle(post, userId);
   }
@@ -136,6 +140,7 @@ export class PostsService {
       this.postModel.findByIdAndDelete(id).exec(),
       this.likeModel.deleteMany({ postId: post._id }).exec(),
       this.usersService.decrementPostsCount(post.author.toString()),
+      this.commentsService.deleteByPostId(id),
     ]);
   }
 
@@ -240,7 +245,7 @@ export class PostsService {
 
     await this.postModel.populate(posts, {
       path: 'author',
-      select: 'username displayName avatarUrl',
+      select: AUTHOR_POPULATE,
     });
 
     const lastPost = posts.length > 0 ? posts[posts.length - 1] : null;
@@ -278,7 +283,7 @@ export class PostsService {
       .find(query)
       .sort({ _id: -1 })
       .limit(limit)
-      .populate('author', 'username displayName avatarUrl')
+      .populate('author', AUTHOR_POPULATE)
       .exec();
 
     const nextCursor =

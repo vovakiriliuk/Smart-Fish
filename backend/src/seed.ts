@@ -12,6 +12,13 @@ import {
 } from './users/schemas/user.schema';
 import { Post, PostDocument } from './posts/schemas/post.schema';
 import { Like, LikeDocument } from './like/schemas/like.schema';
+import { Comment, CommentDocument } from './comments/schemas/comment.schema';
+import {
+  CommentLike,
+  CommentLikeDocument,
+} from './comments/schemas/comment-like.schema';
+import { RedisService } from './redis/redis.service';
+import { getPostCommentsCacheKey } from './comments/utils/cache-key.utils';
 
 const SEED_USERNAMES = [
   'admin_fisher',
@@ -22,6 +29,10 @@ const SEED_USERNAMES = [
 ];
 
 const SEED_PASSWORD = 'Password123';
+
+function minutesAgo(minutes: number): Date {
+  return new Date(Date.now() - minutes * 60 * 1000);
+}
 
 function hoursAgo(hours: number): Date {
   return new Date(Date.now() - hours * 60 * 60 * 1000);
@@ -38,6 +49,13 @@ async function bootstrap() {
     const userModel = app.get<Model<UserDocument>>(getModelToken(User.name));
     const postModel = app.get<Model<PostDocument>>(getModelToken(Post.name));
     const likeModel = app.get<Model<LikeDocument>>(getModelToken(Like.name));
+    const commentModel = app.get<Model<CommentDocument>>(
+      getModelToken(Comment.name),
+    );
+    const commentLikeModel = app.get<Model<CommentLikeDocument>>(
+      getModelToken(CommentLike.name),
+    );
+    const redisService = app.get(RedisService);
 
     const existingSeedUsers = await userModel
       .find({ username: { $in: SEED_USERNAMES } })
@@ -54,14 +72,48 @@ async function bootstrap() {
         .exec();
       const seedPostIds = seedPosts.map((p) => p._id);
 
-      await likeModel
-        .deleteMany({
+      const seedComments = await commentModel
+        .find({
           $or: [
-            { userId: { $in: seedUserIds } },
-            { postId: { $in: seedPostIds } },
+            { post: { $in: seedPostIds } },
+            { author: { $in: seedUserIds } },
           ],
         })
+        .select('_id')
+        .lean()
         .exec();
+      const seedCommentIds = seedComments.map((c) => c._id);
+
+      await Promise.all([
+        commentLikeModel
+          .deleteMany({
+            $or: [
+              { userId: { $in: seedUserIds } },
+              { commentId: { $in: seedCommentIds } },
+            ],
+          })
+          .exec(),
+        commentModel
+          .deleteMany({
+            $or: [
+              { _id: { $in: seedCommentIds } },
+              { post: { $in: seedPostIds } },
+            ],
+          })
+          .exec(),
+        likeModel
+          .deleteMany({
+            $or: [
+              { userId: { $in: seedUserIds } },
+              { postId: { $in: seedPostIds } },
+            ],
+          })
+          .exec(),
+        ...seedPostIds.map((id) =>
+          redisService.del(getPostCommentsCacheKey(id.toString())),
+        ),
+      ]);
+
       await postModel.deleteMany({ author: { $in: seedUserIds } }).exec();
       await userModel.deleteMany({ _id: { $in: seedUserIds } }).exec();
     }
@@ -871,8 +923,323 @@ async function bootstrap() {
       await likeModel.insertMany(likesToInsert);
     }
 
+    // Create sample nested comments (depths 0..3) and comment likes
+    // Post 0: Taras's 7.4kg trophy pike (full 4-level tree: depth 0 -> 1 -> 2 -> 3 + extra threads)
+    const p0 = createdPosts[0];
+    const p1 = createdPosts[1];
+    const p2 = createdPosts[2];
+    const p3 = createdPosts[3];
+    const p4 = createdPosts[4];
+    const p7 = createdPosts[7];
+
+    const rootCommentsData = [
+      // Post 0 roots
+      {
+        post: p0._id,
+        author: andriy._id,
+        parentId: null,
+        text: 'Оце справжній крокодил! На якій проводці взяла — класична сходинка чи рівномірка над дном?',
+        depth: 0,
+        likesCount: 0,
+        createdAt: minutesAgo(55),
+        updatedAt: minutesAgo(55),
+      },
+      {
+        post: p0._id,
+        author: olena._id,
+        parentId: null,
+        text: 'Неймовірний трофей, вітаю! Осіння щука зараз у найкращій формі.',
+        depth: 0,
+        likesCount: 0,
+        createdAt: minutesAgo(40),
+        updatedAt: minutesAgo(40),
+      },
+      // Post 1 roots (Andriy's 14.2kg carp)
+      {
+        post: p1._id,
+        author: taras._id,
+        parentId: null,
+        text: 'Потужний лускатий! Скільки часу годували точку перед покльовкою?',
+        depth: 0,
+        likesCount: 0,
+        createdAt: minutesAgo(110),
+        updatedAt: minutesAgo(110),
+      },
+      // Post 2 roots (Maksym asking for budget river feeder advice)
+      {
+        post: p2._id,
+        author: admin._id,
+        parentId: null,
+        text: 'Для Десни та Дніпра раджу дивитися вудилища довжиною 3.9 м у тесті до 120–130 г зі швидким строєм, щоб бланк не провалювався на течії.',
+        depth: 0,
+        likesCount: 0,
+        createdAt: minutesAgo(170),
+        updatedAt: minutesAgo(170),
+      },
+      {
+        post: p2._id,
+        author: andriy._id,
+        parentId: null,
+        text: 'І обовʼязково зверни увагу на розмір кілець на квівертипах, бо навесні та восени по річці несе багато трави й пуху.',
+        depth: 0,
+        likesCount: 0,
+        createdAt: minutesAgo(150),
+        updatedAt: minutesAgo(150),
+      },
+      // Post 3 roots (Olena's Carpathian trout)
+      {
+        post: p3._id,
+        author: maksym._id,
+        parentId: null,
+        text: 'Які ж красиві кольори у дикої струмкової форелі! Респект за принцип «впіймав — відпусти».',
+        depth: 0,
+        likesCount: 0,
+        createdAt: hoursAgo(3.5),
+        updatedAt: hoursAgo(3.5),
+      },
+      // Post 4 roots (Admin's zander)
+      {
+        post: p4._id,
+        author: taras._id,
+        parentId: null,
+        text: 'Мандула по холодній воді поза конкуренцією. Яка вага чебурашки працювала на тій бровці?',
+        depth: 0,
+        likesCount: 0,
+        createdAt: hoursAgo(5.5),
+        updatedAt: hoursAgo(5.5),
+      },
+      // Post 7 roots (Andriy's 21.5kg catfish)
+      {
+        post: p7._id,
+        author: admin._id,
+        parentId: null,
+        text: '21.5 кг з берега вночі — це серйозне випробування для снастей і спини! Який діаметр повідця стояв?',
+        depth: 0,
+        likesCount: 0,
+        createdAt: hoursAgo(17),
+        updatedAt: hoursAgo(17),
+      },
+    ];
+
+    // Add 1 root comment to other posts (except post index 8 which tests 0 score)
+    const generalComments = [
+      'Чудовий звіт і атмосферні фото! НХНЛ на наступних виїздах!',
+      'Красота! Такі виїзди запамʼятовуються надовго.',
+      'Класний результат, дякую що ділитесь досвідом та деталями снастей!',
+    ];
+    for (let i = 5; i < createdPosts.length; i++) {
+      if (i === 7 || i === 8) continue;
+      const post = createdPosts[i];
+      const commenter = createdUsers[(i + 1) % createdUsers.length]._id.equals(
+        post.author,
+      )
+        ? createdUsers[(i + 2) % createdUsers.length]
+        : createdUsers[(i + 1) % createdUsers.length];
+
+      rootCommentsData.push({
+        post: post._id,
+        author: commenter._id,
+        parentId: null,
+        text: generalComments[i % generalComments.length],
+        depth: 0,
+        likesCount: 0,
+        createdAt: new Date(post.createdAt.getTime() + 20 * 60 * 1000),
+        updatedAt: new Date(post.createdAt.getTime() + 20 * 60 * 1000),
+      });
+    }
+
+    const insertedRoots = await commentModel.insertMany(rootCommentsData);
+
+    // Depth 1 replies
+    const depth1Data = [
+      // Reply to Post 0 root 0 (Taras answers Andriy)
+      {
+        post: p0._id,
+        author: taras._id,
+        parentId: insertedRoots[0]._id,
+        text: 'Взяла на повільній сходинці з зависанням приманки до 4 секунд. Удар був на самому падінні!',
+        depth: 1,
+        likesCount: 0,
+        createdAt: minutesAgo(50),
+        updatedAt: minutesAgo(50),
+      },
+      // Reply to Post 0 root 1 (Taras thanks Olena)
+      {
+        post: p0._id,
+        author: taras._id,
+        parentId: insertedRoots[1]._id,
+        text: 'Дякую, Олено! Так, свічку біля човна видала таку, що серце ледь не зупинилося.',
+        depth: 1,
+        likesCount: 0,
+        createdAt: minutesAgo(35),
+        updatedAt: minutesAgo(35),
+      },
+      // Reply to Post 1 root 2 (Andriy answers Taras)
+      {
+        post: p1._id,
+        author: andriy._id,
+        parentId: insertedRoots[2]._id,
+        text: 'Перша доба пройшла в повній тиші, а на другу ніч після догодовування різаними бойлами підійшло стадо.',
+        depth: 1,
+        likesCount: 0,
+        createdAt: minutesAgo(95),
+        updatedAt: minutesAgo(95),
+      },
+      // Reply to Post 2 root 3 (Maksym asks Admin)
+      {
+        post: p2._id,
+        author: maksym._id,
+        parentId: insertedRoots[3]._id,
+        text: 'Дякую! А яку котушку краще підібрати під такий бланк — 5000 чи вже повноцінний 6000 розмір?',
+        depth: 1,
+        likesCount: 0,
+        createdAt: minutesAgo(160),
+        updatedAt: minutesAgo(160),
+      },
+      // Reply to Post 3 root 5 (Olena answers Maksym)
+      {
+        post: p3._id,
+        author: olena._id,
+        parentId: insertedRoots[5]._id,
+        text: 'Обовʼязково використовую лише безбороді одинарні гачки та силіконовий підсак, щоб риба не травмувалася.',
+        depth: 1,
+        likesCount: 0,
+        createdAt: hoursAgo(3.2),
+        updatedAt: hoursAgo(3.2),
+      },
+      // Reply to Post 4 root 6 (Admin answers Taras)
+      {
+        post: p4._id,
+        author: admin._id,
+        parentId: insertedRoots[6]._id,
+        text: 'Ставив 26 грамів, бо течію якраз дали досить сильну під вечір.',
+        depth: 1,
+        likesCount: 0,
+        createdAt: hoursAgo(5.2),
+        updatedAt: hoursAgo(5.2),
+      },
+    ];
+
+    const insertedDepth1 = await commentModel.insertMany(depth1Data);
+
+    // Depth 2 replies
+    const depth2Data = [
+      // Reply to Post 0 depth 1 (Maksym asks Taras about leader)
+      {
+        post: p0._id,
+        author: maksym._id,
+        parentId: insertedDepth1[0]._id,
+        text: 'А який повідець ставите на таку трофейну рибу — титан, струну чи товстий флюорокарбон?',
+        depth: 2,
+        likesCount: 0,
+        createdAt: minutesAgo(45),
+        updatedAt: minutesAgo(45),
+      },
+      // Reply to Post 2 depth 1 (Admin answers Maksym about reel size)
+      {
+        post: p2._id,
+        author: admin._id,
+        parentId: insertedDepth1[3]._id,
+        text: 'Бери 5000 або 5500 з низькопрофільною шпулею та передаткою в районі 4.6:1–4.9:1, щоб тягати кормушки 90–100 г без перевантаження механізму.',
+        depth: 2,
+        likesCount: 0,
+        createdAt: minutesAgo(145),
+        updatedAt: minutesAgo(145),
+      },
+    ];
+
+    const insertedDepth2 = await commentModel.insertMany(depth2Data);
+
+    // Depth 3 replies (max depth = 3)
+    const depth3Data = [
+      // Reply to Post 0 depth 2 (Taras answers Maksym at max depth 3)
+      {
+        post: p0._id,
+        author: taras._id,
+        parentId: insertedDepth2[0]._id,
+        text: 'На джиг ставлю перевірену скрутку зі струни 0.4 мм довжиною 25 см — ще жодного разу не підводила на щучих зубах!',
+        depth: 3,
+        likesCount: 0,
+        createdAt: minutesAgo(30),
+        updatedAt: minutesAgo(30),
+      },
+      // Reply to Post 2 depth 2 (Maksym thanks Admin at max depth 3)
+      {
+        post: p2._id,
+        author: maksym._id,
+        parentId: insertedDepth2[1]._id,
+        text: 'Супер, все записав! Цими вихідними поїду на Десну випробовувати комплект.',
+        depth: 3,
+        likesCount: 0,
+        createdAt: minutesAgo(130),
+        updatedAt: minutesAgo(130),
+      },
+    ];
+
+    const insertedDepth3 = await commentModel.insertMany(depth3Data);
+
+    const allSeededComments = [
+      ...insertedRoots,
+      ...insertedDepth1,
+      ...insertedDepth2,
+      ...insertedDepth3,
+    ];
+
+    // Create sample CommentLike documents and sync likesCount on comments
+    const commentLikesToInsert: {
+      userId: Types.ObjectId;
+      commentId: Types.ObjectId;
+    }[] = [];
+    const likeCountsByComment = new Map<string, number>();
+
+    for (let i = 0; i < allSeededComments.length; i++) {
+      const comment = allSeededComments[i];
+      for (let u = 0; u < createdUsers.length; u++) {
+        const user = createdUsers[u];
+        // Don't self-like every comment; spread likes deterministically
+        if (!user._id.equals(comment.author) && (i + u) % 2 === 0) {
+          commentLikesToInsert.push({
+            userId: user._id,
+            commentId: comment._id,
+          });
+          const cid = comment._id.toString();
+          likeCountsByComment.set(cid, (likeCountsByComment.get(cid) ?? 0) + 1);
+        }
+      }
+    }
+
+    if (commentLikesToInsert.length > 0) {
+      await commentLikeModel.insertMany(commentLikesToInsert);
+    }
+
+    await Promise.all(
+      Array.from(likeCountsByComment.entries()).map(([commentId, count]) =>
+        commentModel
+          .findByIdAndUpdate(commentId, { $set: { likesCount: count } })
+          .exec(),
+      ),
+    );
+
+    // Sync commentsCount on all seeded posts with actual seeded comments count
+    const commentCountByPost = new Map<string, number>();
+    for (const comment of allSeededComments) {
+      const pid = comment.post.toString();
+      commentCountByPost.set(pid, (commentCountByPost.get(pid) ?? 0) + 1);
+    }
+
+    await Promise.all(
+      createdPosts.map((post) => {
+        const actualCount = commentCountByPost.get(post._id.toString()) ?? 0;
+        return postModel
+          .findByIdAndUpdate(post._id, {
+            $set: { commentsCount: actualCount },
+          })
+          .exec();
+      }),
+    );
+
     console.log(
-      `Seeded ${createdUsers.length} users, ${createdPosts.length} posts, and ${likesToInsert.length} likes (Password: ${SEED_PASSWORD}).`,
+      `Seeded ${createdUsers.length} users, ${createdPosts.length} posts, ${likesToInsert.length} post likes, ${allSeededComments.length} comments, and ${commentLikesToInsert.length} comment likes (Password: ${SEED_PASSWORD}).`,
     );
   } finally {
     await app.close();
