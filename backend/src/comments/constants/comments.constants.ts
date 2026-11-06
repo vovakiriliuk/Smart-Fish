@@ -1,0 +1,3 @@
+export const MAX_COMMENT_DEPTH = 3;
+export const DEFAULT_COMMENTS_CACHE_TTL = 300;
+export const MAX_COMMENT_LENGTH = 1000;
