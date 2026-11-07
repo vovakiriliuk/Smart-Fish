@@ -6,13 +6,14 @@ import { Post, PostSchema } from './schemas/post.schema';
 import { UsersModule } from 'src/users/users.module';
 import { Like, LikeSchema } from 'src/like/schemas/like.schema';
 import { LikeModule } from 'src/like/like.module';
-import { CommentsModule } from 'src/comments/comments.module';
+import { BookmarksModule } from '../bookmarks/bookmarks.module';import { CommentsModule } from 'src/comments/comments.module';
 
 @Module({
   imports: [
     forwardRef(() => UsersModule),
     LikeModule,
     CommentsModule,
+    forwardRef(() => BookmarksModule),
     MongooseModule.forFeature([
       { name: Post.name, schema: PostSchema },
       { name: Like.name, schema: LikeSchema },
