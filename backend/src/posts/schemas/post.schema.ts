@@ -55,6 +55,9 @@ export class Post {
 
   @Prop({ default: 0 })
   commentsCount!: number;
+
+  createdAt!: Date;
+  updatedAt!: Date;
 }
 
 export const PostSchema = SchemaFactory.createForClass(Post);

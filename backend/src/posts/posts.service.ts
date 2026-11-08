@@ -20,6 +20,7 @@ import { AggregatedPost } from './interfaces/aggregated-post.interface';
 import { CommentsService } from 'src/comments/comments.service';
 import { AUTHOR_POPULATE } from 'src/common/const/common.const';
 import { BookmarksService } from 'src/bookmarks/bookmarks.service';
+import { FollowsService } from 'src/follows/follows.service';
 
 @Injectable()
 export class PostsService {
@@ -31,6 +32,8 @@ export class PostsService {
     @Inject(CommentsService)
     private readonly commentsService: CommentsService,
     private readonly bookmarksService: BookmarksService,
+    @Inject(FollowsService)
+    private readonly followsService: FollowsService,
   ) {}
 
   async create(createPostDto: CreatePostDto, userId: string) {
@@ -159,15 +162,24 @@ export class PostsService {
     id: Types.ObjectId;
   } {
     const decode = Buffer.from(cursor, 'base64url').toString('utf-8');
-    const [scoreStr, idStr] = decode.split('_');
-    const score = Number(scoreStr);
+    const parts = decode.split('_');
+
+    if (parts.length !== 2) {
+      throw new BadRequestException('Invalid cursor format');
+    }
+
+    const [scoreStr, idStr] = parts;
 
     if (
-      !scoreStr ||
-      !idStr ||
-      Number.isNaN(score) ||
+      !/^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(scoreStr) ||
       !Types.ObjectId.isValid(idStr)
     ) {
+      throw new BadRequestException('Invalid cursor format');
+    }
+
+    const score = Number(scoreStr);
+
+    if (!Number.isFinite(score)) {
       throw new BadRequestException('Invalid cursor format');
     }
 
@@ -360,9 +372,7 @@ export class PostsService {
             postId: post._id,
           })
           .exec(),
-        this.bookmarksService.getBookmarkedPostIds(currentUserId, [
-          post._id as Types.ObjectId,
-        ]),
+        this.bookmarksService.getBookmarkedPostIds(currentUserId, [post._id]),
       ]);
 
       likedByMe = Boolean(likeExists);
@@ -384,7 +394,7 @@ export class PostsService {
     let bookmarkedSet = new Set<string>();
 
     if (currentUserId) {
-      const postIds = posts.map((post) => post._id as Types.ObjectId);
+      const postIds = posts.map((post) => post._id);
 
       const [userLikes, bookmarkedIds] = await Promise.all([
         this.likeModel
@@ -410,5 +420,99 @@ export class PostsService {
         bookmarkedSet.has(post._id.toString()),
       ),
     );
+  }
+
+  private encodeChronologicalCursor(
+    createdAt: Date,
+    id: Types.ObjectId | string,
+  ): string {
+    return Buffer.from(`${createdAt.getTime()}_${String(id)}`).toString(
+      'base64url',
+    );
+  }
+
+  private decodeChronologicalCursor(cursor: string): {
+    createdAt: Date;
+    id: Types.ObjectId;
+  } {
+    const decoded = Buffer.from(cursor, 'base64url').toString('utf-8');
+    const parts = decoded.split('_');
+
+    if (parts.length !== 2) {
+      throw new BadRequestException('Invalid cursor format');
+    }
+
+    const [timestampStr, idStr] = parts;
+
+    if (!/^-?\d+$/.test(timestampStr) || !Types.ObjectId.isValid(idStr)) {
+      throw new BadRequestException('Invalid cursor format');
+    }
+
+    const timestamp = Number(timestampStr);
+    const createdAt = new Date(timestamp);
+
+    if (!Number.isFinite(timestamp) || Number.isNaN(createdAt.getTime())) {
+      throw new BadRequestException('Invalid cursor format');
+    }
+
+    return {
+      createdAt,
+      id: new Types.ObjectId(idStr),
+    };
+  }
+
+  async getFollowingFeed(userId: string, limit: number, cursor?: string) {
+    const cursorData = cursor ? this.decodeChronologicalCursor(cursor) : null;
+
+    const followingIds = await this.followsService.getFollowingIds(userId);
+
+    if (followingIds.length === 0) {
+      return {
+        data: [],
+        meta: {
+          limit,
+          nextCursor: null,
+        },
+      };
+    }
+
+    const query: Record<string, unknown> = {
+      author: { $in: followingIds },
+    };
+
+    if (cursor) {
+      query.$or = [
+        { createdAt: { $lt: cursorData!.createdAt } },
+        { createdAt: cursorData!.createdAt, _id: { $lt: cursorData!.id } },
+      ];
+    }
+
+    const posts = await this.postModel
+      .find(query)
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(limit + 1)
+      .populate('author', AUTHOR_POPULATE)
+      .exec();
+
+    const hasNextPage = posts.length > limit;
+    if (hasNextPage) {
+      posts.pop();
+    }
+
+    const lastPost = posts.length > 0 ? posts[posts.length - 1] : null;
+    const nextCursor =
+      hasNextPage && lastPost
+        ? this.encodeChronologicalCursor(lastPost.createdAt, lastPost._id)
+        : null;
+
+    const formattedPosts = await this.postProcessMany(posts, userId);
+
+    return {
+      data: formattedPosts,
+      meta: {
+        limit,
+        nextCursor,
+      },
+    };
   }
 }

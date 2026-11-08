@@ -19,6 +19,7 @@ import { ParseObjectIdPipe } from 'src/common/pipes/parse-object-id.pipe';
 import { SanitizeHtmlPipe } from 'src/common/pipes/sanitize-html.pipe';
 import { OptionalJwtAuthGuard } from 'src/auth/guards/optional-jwt-auth.guard';
 import { UpdatePostDto } from './dto/update-post.dto';
+import { DEFAULT_PAGINATION_LIMIT } from 'src/common/const/common.const';
 
 @Controller('posts')
 export class PostsController {
@@ -39,9 +40,20 @@ export class PostsController {
     @Query() query: PaginationDto,
     @CurrentUser('sub') userId?: string,
   ) {
-    const limit = query.limit ?? 20;
+    const limit = query.limit ?? DEFAULT_PAGINATION_LIMIT;
 
     return this.postsService.getPopularFeed(limit, query.cursor, userId);
+  }
+
+  @UseGuards(AuthGuard('jwt'))
+  @Get('feed/following')
+  async getFollowingFeed(
+    @CurrentUser('sub') userId: string,
+    @Query() query: PaginationDto,
+  ) {
+    const limit = query.limit ?? DEFAULT_PAGINATION_LIMIT;
+
+    return this.postsService.getFollowingFeed(userId, limit, query.cursor);
   }
 
   @UseGuards(OptionalJwtAuthGuard)

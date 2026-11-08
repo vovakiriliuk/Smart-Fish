@@ -7,7 +7,9 @@ import { PostsModule } from '../posts/posts.module';
 
 @Module({
   imports: [
-    MongooseModule.forFeature([{ name: Bookmark.name, schema: BookmarkSchema }]),
+    MongooseModule.forFeature([
+      { name: Bookmark.name, schema: BookmarkSchema },
+    ]),
     forwardRef(() => PostsModule),
   ],
   controllers: [BookmarksController],

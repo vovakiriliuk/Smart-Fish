@@ -1,10 +1,16 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  forwardRef,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { User, UserDocument } from './schemas/user.schema';
 import { CreateUserData } from './interfaces/created-user-data.interface';
 import * as bcrypt from 'bcrypt';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { FollowsService } from 'src/follows/follows.service';
 
 const SENSITIVE_FIELDS = '-passwordHash -hashedRefreshToken -email';
 
@@ -13,7 +19,11 @@ const PUBLIC_FIELDS =
 
 @Injectable()
 export class UsersService {
-  constructor(@InjectModel(User.name) private userModel: Model<UserDocument>) {}
+  constructor(
+    @InjectModel(User.name) private userModel: Model<UserDocument>,
+    @Inject(forwardRef(() => FollowsService))
+    private readonly followsService: FollowsService,
+  ) {}
 
   async create(createUserData: CreateUserData): Promise<UserDocument> {
     const createdUser = new this.userModel(createUserData);
@@ -143,5 +153,74 @@ export class UsersService {
         { $inc: { postsCount: -1 } },
       )
       .exec();
+  }
+
+  async incrementFollowCount(
+    followerId: string | Types.ObjectId,
+    followingId: string | Types.ObjectId,
+  ): Promise<number> {
+    const [updatedUser] = await Promise.all([
+      this.userModel
+        .findByIdAndUpdate(
+          followingId,
+          { $inc: { followersCount: 1 } },
+          { returnDocument: 'after' },
+        )
+        .select('followersCount')
+        .lean()
+        .exec(),
+
+      this.userModel
+        .updateOne({ _id: followerId }, { $inc: { followingCount: 1 } })
+        .exec(),
+    ]);
+
+    return updatedUser?.followersCount ?? 0;
+  }
+
+  async decrementFollowCount(
+    followerId: string | Types.ObjectId,
+    followingId: string | Types.ObjectId,
+  ): Promise<number> {
+    const [updatedUser] = await Promise.all([
+      this.userModel
+        .findOneAndUpdate(
+          { _id: followingId, followersCount: { $gt: 0 } },
+          { $inc: { followersCount: -1 } },
+          { returnDocument: 'after' },
+        )
+        .select('followersCount')
+        .lean()
+        .exec(),
+
+      this.userModel
+        .updateOne(
+          { _id: followerId, followingCount: { $gt: 0 } },
+          { $inc: { followingCount: -1 } },
+        )
+        .exec(),
+    ]);
+
+    return updatedUser?.followersCount ?? 0;
+  }
+
+  async getPublicProfile(username: string, currentUserId?: string) {
+    const user = await this.findActiveByUsername(username);
+
+    const userObj = user.toObject();
+
+    if (!currentUserId) {
+      return userObj;
+    }
+
+    let isFollowing = false;
+    if (user._id.toString() !== currentUserId) {
+      isFollowing = await this.followsService.isFollowing(
+        currentUserId,
+        user._id,
+      );
+    }
+
+    return { ...userObj, isFollowing };
   }
 }

@@ -17,6 +17,8 @@ import {
   CommentLike,
   CommentLikeDocument,
 } from './comments/schemas/comment-like.schema';
+import { Bookmark } from './bookmarks/schemas/bookmark.schema';
+import { Follow, FollowDocument } from './follows/schemas/follow.schema';
 import { RedisService } from './redis/redis.service';
 import { getPostCommentsCacheKey } from './comments/utils/cache-key.utils';
 
@@ -54,6 +56,12 @@ async function bootstrap() {
     );
     const commentLikeModel = app.get<Model<CommentLikeDocument>>(
       getModelToken(CommentLike.name),
+    );
+    const bookmarkModel = app.get<Model<Bookmark>>(
+      getModelToken(Bookmark.name),
+    );
+    const followModel = app.get<Model<FollowDocument>>(
+      getModelToken(Follow.name),
     );
     const redisService = app.get(RedisService);
 
@@ -106,6 +114,22 @@ async function bootstrap() {
             $or: [
               { userId: { $in: seedUserIds } },
               { postId: { $in: seedPostIds } },
+            ],
+          })
+          .exec(),
+        bookmarkModel
+          .deleteMany({
+            $or: [
+              { userId: { $in: seedUserIds } },
+              { postId: { $in: seedPostIds } },
+            ],
+          })
+          .exec(),
+        followModel
+          .deleteMany({
+            $or: [
+              { follower: { $in: seedUserIds } },
+              { following: { $in: seedUserIds } },
             ],
           })
           .exec(),
@@ -923,6 +947,76 @@ async function bootstrap() {
       await likeModel.insertMany(likesToInsert);
     }
 
+    // Create sample Follow relationships and sync followersCount / followingCount
+    const followPairs: [typeof admin, typeof admin][] = [
+      [admin, taras],
+      [admin, andriy],
+      [admin, olena],
+      [taras, admin],
+      [taras, andriy],
+      [taras, olena],
+      [andriy, taras],
+      [andriy, olena],
+      [olena, taras],
+      [olena, andriy],
+      [olena, maksym],
+      [maksym, admin],
+      [maksym, taras],
+      [maksym, andriy],
+      [maksym, olena],
+    ];
+
+    const followsToInsert = followPairs.map(([follower, following], index) => ({
+      follower: follower._id,
+      following: following._id,
+      createdAt: daysAgo(15 - index),
+    }));
+
+    await followModel.insertMany(followsToInsert);
+
+    const followersCountByUser = new Map<string, number>();
+    const followingCountByUser = new Map<string, number>();
+    for (const follow of followsToInsert) {
+      const followerId = follow.follower.toString();
+      const followingId = follow.following.toString();
+      followingCountByUser.set(
+        followerId,
+        (followingCountByUser.get(followerId) ?? 0) + 1,
+      );
+      followersCountByUser.set(
+        followingId,
+        (followersCountByUser.get(followingId) ?? 0) + 1,
+      );
+    }
+
+    await Promise.all(
+      createdUsers.map((user) => {
+        const uid = user._id.toString();
+        return userModel
+          .findByIdAndUpdate(user._id, {
+            $set: {
+              followersCount: followersCountByUser.get(uid) ?? 0,
+              followingCount: followingCountByUser.get(uid) ?? 0,
+            },
+          })
+          .exec();
+      }),
+    );
+
+    // Create sample Bookmark documents so bookmarkedByMe works for seeded users
+    const bookmarksToInsert = [
+      { userId: maksym._id, postId: createdPosts[0]._id },
+      { userId: maksym._id, postId: createdPosts[1]._id },
+      { userId: maksym._id, postId: createdPosts[3]._id },
+      { userId: taras._id, postId: createdPosts[1]._id },
+      { userId: taras._id, postId: createdPosts[4]._id },
+      { userId: andriy._id, postId: createdPosts[0]._id },
+      { userId: olena._id, postId: createdPosts[0]._id },
+      { userId: admin._id, postId: createdPosts[3]._id },
+    ];
+
+    await bookmarkModel.insertMany(bookmarksToInsert);
+
     // Create sample nested comments (depths 0..3) and comment likes
     // Post 0: Taras's 7.4kg trophy pike (full 4-level tree: depth 0 -> 1 -> 2 -> 3 + extra threads)
     const p0 = createdPosts[0];
@@ -1239,7 +1333,7 @@ async function bootstrap() {
     );
 
     console.log(
-      `Seeded ${createdUsers.length} users, ${createdPosts.length} posts, ${likesToInsert.length} post likes, ${allSeededComments.length} comments, and ${commentLikesToInsert.length} comment likes (Password: ${SEED_PASSWORD}).`,
+      `Seeded ${createdUsers.length} users, ${createdPosts.length} posts, ${likesToInsert.length} post likes, ${bookmarksToInsert.length} bookmarks, ${followsToInsert.length} follows, ${allSeededComments.length} comments, and ${commentLikesToInsert.length} comment likes (Password: ${SEED_PASSWORD}).`,
     );
   } finally {
     await app.close();

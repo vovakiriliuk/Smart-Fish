@@ -8,6 +8,7 @@ import { Like, LikeSchema } from 'src/like/schemas/like.schema';
 import { LikeModule } from 'src/like/like.module';
 import { BookmarksModule } from '../bookmarks/bookmarks.module';
 import { CommentsModule } from 'src/comments/comments.module';
+import { FollowsModule } from 'src/follows/follows.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { CommentsModule } from 'src/comments/comments.module';
       { name: Post.name, schema: PostSchema },
       { name: Like.name, schema: LikeSchema },
     ]),
+    FollowsModule,
   ],
   controllers: [PostsController],
   providers: [PostsService],
