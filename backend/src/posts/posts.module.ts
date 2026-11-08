@@ -6,7 +6,8 @@ import { Post, PostSchema } from './schemas/post.schema';
 import { UsersModule } from 'src/users/users.module';
 import { Like, LikeSchema } from 'src/like/schemas/like.schema';
 import { LikeModule } from 'src/like/like.module';
-import { BookmarksModule } from '../bookmarks/bookmarks.module';import { CommentsModule } from 'src/comments/comments.module';
+import { BookmarksModule } from '../bookmarks/bookmarks.module';
+import { CommentsModule } from 'src/comments/comments.module';
 
 @Module({
   imports: [
