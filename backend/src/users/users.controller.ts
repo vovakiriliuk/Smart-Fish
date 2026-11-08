@@ -31,9 +31,13 @@ export class UsersController {
     private readonly uploadService: UploadService,
   ) {}
 
+  @UseGuards(OptionalJwtAuthGuard)
   @Get(':username')
-  async getProfile(@Param('username') username: string) {
-    return this.usersService.findActiveByUsername(username);
+  async getProfile(
+    @Param('username') username: string,
+    @CurrentUser('sub') currentUserId?: string,
+  ) {
+    return this.usersService.getPublicProfile(username, currentUserId);
   }
 
   @UseGuards(OptionalJwtAuthGuard)
