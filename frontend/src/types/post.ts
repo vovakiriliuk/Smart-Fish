@@ -22,4 +22,5 @@ export interface Post {
   likesCount?: number
   likedByMe?: boolean
   commentsCount?: number
+  bookmarkedByMe?: boolean;
 }

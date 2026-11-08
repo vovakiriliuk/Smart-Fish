@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import type { Post } from '../types/post'
 import { AxiosService } from '../services/AxiosService'
+import BookmarkButton from './BookmarkButton.vue'
 
 const props = defineProps<{ post: Post }>()
 const emit = defineEmits<{
@@ -42,6 +43,13 @@ const toggleLike = async () => {
   } finally {
     isLoading.value = false
   }
+}
+
+const updateBookmark = (newValue: boolean) => {
+  emit('update:post', {
+    ...props.post,
+    bookmarkedByMe: newValue
+  })
 }
 </script>
 
@@ -91,6 +99,14 @@ const toggleLike = async () => {
         <span>{{ post.likesCount || 0 }}</span>
       </button>
       <span>💬 {{ post.commentsCount || 0 }}</span>
+      
+      <div class="ml-auto">
+        <BookmarkButton
+          :postId="post.id"
+          :modelValue="post.bookmarkedByMe ?? false"
+          @update:modelValue="updateBookmark"
+        />
+      </div>
     </footer>
   </article>
 </template>
