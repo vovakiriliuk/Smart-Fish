@@ -16,4 +16,18 @@ export const PostService = {
       },
     });
   },
+
+  addBookmark(postId: string) {
+    return AxiosService.post<{ success: boolean }>(`/posts/${postId}/bookmark`);
+  },
+
+  removeBookmark(postId: string) {
+    return AxiosService.delete<{ success: boolean }>(`/posts/${postId}/bookmark`);
+  },
+
+  getBookmarks(limit = 10, cursor?: string) {
+    return AxiosService.get<{ data: Post[]; meta: { limit: number; nextCursor: string | null } }>('/bookmarks/me', {
+      params: { limit, cursor },
+    });
+  },
 };

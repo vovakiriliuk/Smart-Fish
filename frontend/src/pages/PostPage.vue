@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { usePost } from '../composables/usePost'
 import ImageCarousel from '../components/ImageCarousel.vue'
 import LikeButton from '../components/LikeButton.vue'
+import BookmarkButton from '../components/BookmarkButton.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -33,6 +34,12 @@ const handleLikeUpdate = (liked: boolean, count: number) => {
   if (post.value) {
     post.value.likedByMe = liked
     post.value.likesCount = count
+  }
+}
+
+const handleBookmarkUpdate = (bookmarked: boolean) => {
+  if (post.value) {
+    post.value.bookmarkedByMe = bookmarked
   }
 }
 </script>
@@ -89,12 +96,18 @@ const handleLikeUpdate = (liked: boolean, count: number) => {
           </span>
         </div>
 
-        <div class="bg-white border border-gray-200 rounded-lg px-4 py-2 shadow-sm">
+        <div class="bg-white border border-gray-200 rounded-lg px-4 py-2 shadow-sm flex items-center gap-3">
           <LikeButton 
             :postId="post.id" 
             :initialLiked="post.likedByMe ?? false" 
             :initialCount="post.likesCount || 0" 
             @update="handleLikeUpdate"
+          />
+          <div class="h-6 w-px bg-gray-200"></div>
+          <BookmarkButton
+            :postId="post.id"
+            :modelValue="post.bookmarkedByMe ?? false"
+            @update:modelValue="handleBookmarkUpdate"
           />
         </div>
       </div>

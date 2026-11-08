@@ -34,6 +34,12 @@ export const router = createRouter({
       path: routes.PROFILE,
       name: 'Profile',
       component: () => import('../pages/ProfilePage.vue')
-    }
+    },
+    {
+      path: routes.SAVED_POSTS,
+      name: 'SavedPosts',
+      component: () => import('../pages/SavedPosts.vue'),
+      meta: { requiresAuth: true }
+}
   ]
 })
