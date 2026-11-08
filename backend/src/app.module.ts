@@ -10,6 +10,7 @@ import { PostsModule } from './posts/posts.module';
 import { UploadModule } from './upload/upload.module';
 import { RedisModule } from './redis/redis.module';
 import { CommentsModule } from './comments/comments.module';
+import { BookmarksModule } from './bookmarks/bookmarks.module';
 import * as Joi from 'joi';
 
 @Module({
@@ -66,6 +67,7 @@ import * as Joi from 'joi';
     UploadModule,
     RedisModule,
     CommentsModule,
+    BookmarksModule,
   ],
   controllers: [AppController],
   providers: [AppService],

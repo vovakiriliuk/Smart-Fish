@@ -19,6 +19,7 @@ import { UpdatePostDto } from './dto/update-post.dto';
 import { AggregatedPost } from './interfaces/aggregated-post.interface';
 import { CommentsService } from 'src/comments/comments.service';
 import { AUTHOR_POPULATE } from 'src/common/const/common.const';
+import { BookmarksService } from 'src/bookmarks/bookmarks.service';
 
 @Injectable()
 export class PostsService {
@@ -29,6 +30,7 @@ export class PostsService {
     private readonly usersService: UsersService,
     @Inject(CommentsService)
     private readonly commentsService: CommentsService,
+    private readonly bookmarksService: BookmarksService,
   ) {}
 
   async create(createPostDto: CreatePostDto, userId: string) {
@@ -49,7 +51,7 @@ export class PostsService {
     await this.usersService.incrementPostsCount(userId);
     await post.populate('author', AUTHOR_POPULATE);
 
-    return this.formatPost(post, userId, false);
+    return this.formatPost(post, userId, false, false);
   }
 
   async findOne(id: string, currentUserId?: string) {
@@ -141,6 +143,7 @@ export class PostsService {
       this.likeModel.deleteMany({ postId: post._id }).exec(),
       this.usersService.decrementPostsCount(post.author.toString()),
       this.commentsService.deleteByPostId(id),
+      this.bookmarksService.deleteByPostId(id),
     ]);
   }
 
@@ -310,10 +313,11 @@ export class PostsService {
     return result.length > 0 ? result[0].total : 0;
   }
 
-  private formatPost(
+  public formatPost(
     post: PostDocument | AggregatedPost,
     currentUserId?: string,
     likedByMe = false,
+    bookmarkedByMe = false,
   ) {
     const postObj =
       'toObject' in post && typeof post.toObject === 'function'
@@ -340,27 +344,35 @@ export class PostsService {
     return {
       ...postObj,
       likedByMe,
+      bookmarkedByMe,
     };
   }
 
   private async postProcessSingle(post: PostDocument, currentUserId?: string) {
     let likedByMe = false;
+    let bookmarkedByMe = false;
 
     if (currentUserId) {
-      const likeExists = await this.likeModel
-        .exists({
-          userId: new Types.ObjectId(currentUserId),
-          postId: post._id,
-        })
-        .exec();
+      const [likeExists, bookmarkedIds] = await Promise.all([
+        this.likeModel
+          .exists({
+            userId: new Types.ObjectId(currentUserId),
+            postId: post._id,
+          })
+          .exec(),
+        this.bookmarksService.getBookmarkedPostIds(currentUserId, [
+          post._id as Types.ObjectId,
+        ]),
+      ]);
 
       likedByMe = Boolean(likeExists);
+      bookmarkedByMe = bookmarkedIds.length > 0;
     }
 
-    return this.formatPost(post, currentUserId, likedByMe);
+    return this.formatPost(post, currentUserId, likedByMe, bookmarkedByMe);
   }
 
-  private async postProcessMany(
+  public async postProcessMany(
     posts: (PostDocument | AggregatedPost)[],
     currentUserId?: string,
   ) {
@@ -369,24 +381,34 @@ export class PostsService {
     }
 
     let likedSet = new Set<string>();
+    let bookmarkedSet = new Set<string>();
 
     if (currentUserId) {
-      const postIds = posts.map((post) => post._id);
+      const postIds = posts.map((post) => post._id as Types.ObjectId);
 
-      const userLikes = await this.likeModel
-        .find({
-          userId: new Types.ObjectId(currentUserId),
-          postId: { $in: postIds },
-        })
-        .select('postId')
-        .lean<{ postId: Types.ObjectId }[]>()
-        .exec();
+      const [userLikes, bookmarkedIds] = await Promise.all([
+        this.likeModel
+          .find({
+            userId: new Types.ObjectId(currentUserId),
+            postId: { $in: postIds },
+          })
+          .select('postId')
+          .lean<{ postId: Types.ObjectId }[]>()
+          .exec(),
+        this.bookmarksService.getBookmarkedPostIds(currentUserId, postIds),
+      ]);
 
       likedSet = new Set(userLikes.map((l) => l.postId.toString()));
+      bookmarkedSet = new Set(bookmarkedIds);
     }
 
     return posts.map((post) =>
-      this.formatPost(post, currentUserId, likedSet.has(post._id.toString())),
+      this.formatPost(
+        post,
+        currentUserId,
+        likedSet.has(post._id.toString()),
+        bookmarkedSet.has(post._id.toString()),
+      ),
     );
   }
 }
