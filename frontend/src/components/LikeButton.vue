@@ -46,14 +46,12 @@ const handleLike = async () => {
   emit('update', liked.value, count.value)
 
   try {
-    const response = await AxiosService.post(`/posts/${props.postId}/like`)
-    if (response.data && typeof response.data.likesCount === 'number') {
-      count.value = Math.max(0, response.data.likesCount)
-      liked.value = response.data.likedByMe ?? liked.value
-      emit('update', liked.value, count.value)
+    if (previousLiked) {
+      await AxiosService.delete(`/likes/${props.postId}`)
     } else {
-      throw new Error()
+      await AxiosService.post('/likes', { postId: props.postId })
     }
+    emit('update', liked.value, count.value)
   } catch (err: any) {
     liked.value = previousLiked
     count.value = previousCount

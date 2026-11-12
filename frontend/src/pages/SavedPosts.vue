@@ -18,17 +18,17 @@ const fetchBookmarks = async (cursor?: string) => {
     } else {
       isLoadingMore.value = true
     }
-    
+
     error.value = ''
-    
+
     const response = await PostService.getBookmarks(10, cursor)
-    
+
     if (isFirstLoad) {
       posts.value = response.data.data
     } else {
       posts.value = [...posts.value, ...response.data.data]
     }
-    
+
     nextCursor.value = response.data.meta.nextCursor
   } catch (err) {
     error.value = 'Не вдалося завантажити збережені пости'
@@ -76,16 +76,16 @@ onMounted(() => {
     </div>
 
     <div v-else class="flex flex-col gap-5">
-      <PostCard 
-        v-for="(post, index) in posts" 
-        :key="post.id" 
-        :post="post" 
+      <PostCard
+        v-for="(post, index) in posts"
+        :key="post._id || post.id"
+        :post="post"
         @update:post="(updatedPost) => updatePost(updatedPost, index)"
       />
 
       <div v-if="nextCursor" class="flex justify-center mt-4">
-        <button 
-          @click="fetchBookmarks(nextCursor)" 
+        <button
+          @click="fetchBookmarks(nextCursor)"
           :disabled="isLoadingMore"
           class="px-6 py-2 bg-bg-tertiary border border-border rounded-full hover:bg-border transition disabled:opacity-50"
         >

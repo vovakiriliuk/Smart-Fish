@@ -23,12 +23,22 @@ export const router = createRouter({
     {
       path: routes.CREATE_POST,
       name: 'CreatePost',
-      component: () => import('../pages/CreatePostPage.vue')
+      component: () => import('../pages/CreatePostPage.vue'),
+      meta: { requiresAuth: true }
     },
     {
       path: '/post/:id',
       name: 'PostDetails',
       component: PostPage
+    },
+    {
+      path: '/post/:id/edit',
+      name: 'EditPost',
+      component: () => import('../pages/EditPostPage.vue'),
+      meta: { requiresAuth: true },
+      beforeEnter: () => {
+        return localStorage.getItem('token') ? true : '/login'
+      }
     },
     {
       path: routes.PROFILE,
@@ -40,6 +50,11 @@ export const router = createRouter({
       name: 'SavedPosts',
       component: () => import('../pages/SavedPosts.vue'),
       meta: { requiresAuth: true }
-}
+    }
   ]
+})
+
+router.beforeEach((to) => {
+  if (to.meta.requiresAuth && !localStorage.getItem('token')) return '/login'
+  return true
 })

@@ -7,14 +7,27 @@ export const PostService = {
     return AxiosService.post<Post>('/posts', data);
   },
 
-  uploadImage(file: File) {
+  getPostById(id: string) {
+    return AxiosService.get<Post>(`/posts/${id}`);
+  },
+
+  updatePost(id: string, data: Partial<Post>) {
+    return AxiosService.patch<Post>(`/posts/${id}`, data);
+  },
+
+  deletePost(id: string) {
+    return AxiosService.delete<{ success: boolean }>(`/posts/${id}`);
+  },
+
+  async uploadImage(file: File) {
     const formData = new FormData();
     formData.append('file', file);
-    return AxiosService.post<{ url: string }>('/upload', formData, {
+    const response = await AxiosService.post<{ url: string }[]>('/upload/images', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
     });
+    return { ...response, data: response.data[0] };
   },
 
   addBookmark(postId: string) {

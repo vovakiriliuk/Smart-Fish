@@ -1,117 +1,52 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue';
-import { NSpin } from 'naive-ui';
+import { onMounted, ref } from 'vue'
+import { NSpin } from 'naive-ui'
 import type { Post } from '../../types/post'
+import { ProfileService } from '../../services/ProfileService'
 
-defineProps<{
-  username: string;
-}>();
+const props = defineProps<{ username: string }>()
+const posts = ref<Post[]>([])
+const loading = ref(false)
+const nextCursor = ref<string | null>(null)
+const error = ref('')
 
-const posts = ref<Post[]>([]);
-const loading = ref(false);
-const hasMore = ref(true);
-
-const loadMorePosts = () => {
-  if (loading.value || !hasMore.value) return;
-  loading.value = true;
-  setTimeout(() => {
-    const newPosts: Post[] = [
-      {
-        id: String(posts.value.length + 1),
-        title: 'Ранковий вилов щуки',
-        description: 'Чудовий вихід на річку о 6 ранку.',
-        images: [],
-        tags: ['щука', 'спінінг'],
-        isLocationHidden: false,
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: String(posts.value.length + 2),
-        title: 'Чудове місце на річці',
-        description: 'Вдалося спіймати декілька великих окунів.',
-        images: [],
-        tags: ['окунь', 'фідер'],
-        isLocationHidden: true,
-        createdAt: new Date().toISOString()
-      }
-    ];
-    posts.value.push(...newPosts);
-    if (posts.value.length >= 10) {
-      hasMore.value = false;
-    }
-    loading.value = false;
-  }, 800);
-};
-
-const handleScroll = () => {
-  if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 200) {
-    loadMorePosts();
+const loadPosts = async (cursor?: string) => {
+  loading.value = true
+  error.value = ''
+  try {
+    const response = await ProfileService.getPosts(props.username, cursor)
+    const payload = response.data as any
+    const items = (payload.data || payload.posts || payload || []).map((post: Post) => ({ ...post, id: post.id || post._id }))
+    posts.value = cursor ? [...posts.value, ...items] : items
+    nextCursor.value = payload.meta?.nextCursor || null
+  } catch (err: any) {
+    error.value = err.response?.data?.message || 'Не вдалося завантажити публікації.'
+  } finally {
+    loading.value = false
   }
-};
+}
 
-onMounted(() => {
-  loadMorePosts();
-  window.addEventListener('scroll', handleScroll);
-});
-
-onUnmounted(() => {
-  window.removeEventListener('scroll', handleScroll);
-});
+onMounted(() => loadPosts())
 </script>
 
 <template>
   <div class="space-y-6">
     <h2 class="text-xl font-bold text-text-primary">Публікації</h2>
-    
-    <div v-if="posts.length === 0 && !loading" class="rounded-2xl border border-border bg-bg-secondary p-8 text-center text-text-secondary">
-      Публікації відсутні
-    </div>
-
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      <div
-        v-for="post in posts"
-        :key="post.id"
-        class="rounded-2xl border border-border bg-bg-secondary p-4 transition hover:border-accent/60"
-      >
-        <div class="mb-3 h-40 rounded-xl bg-bg-tertiary flex items-center justify-center text-text-muted overflow-hidden">
-          <img
-            v-if="post.images && post.images.length > 0"
-            :src="post.images[0]"
-            :alt="post.title"
-            class="h-full w-full object-cover"
-          />
-          <i v-else class="fa-solid fa-image text-3xl"></i>
+    <div v-if="loading && posts.length === 0" class="flex justify-center py-8"><n-spin /></div>
+    <p v-else-if="error" class="text-center text-red-400">{{ error }}</p>
+    <p v-else-if="posts.length === 0" class="rounded-2xl border border-border bg-bg-secondary p-8 text-center text-text-secondary">Публікації відсутні</p>
+    <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <router-link v-for="post in posts" :key="post._id || post.id" :to="`/post/${post._id || post.id}`" class="rounded-2xl border border-border bg-bg-secondary p-4 transition hover:border-accent/60">
+        <div class="mb-3 h-40 overflow-hidden rounded-xl bg-bg-tertiary">
+          <img v-if="post.images?.length" :src="post.images[0]" alt="Зображення улову" class="h-full w-full object-cover" />
+          <div v-else class="flex h-full items-center justify-center text-text-muted"><i class="fa-solid fa-image text-3xl"></i></div>
         </div>
-
-        <h3 class="font-semibold text-text-primary mb-1 line-clamp-1">{{ post.title }}</h3>
-        
-        <p v-if="post.description" class="text-xs text-text-secondary mb-3 line-clamp-2">
-          {{ post.description }}
-        </p>
-
-        <div class="flex flex-wrap gap-1 mb-3" v-if="post.tags && post.tags.length > 0">
-          <span
-            v-for="tag in post.tags"
-            :key="tag"
-            class="text-[10px] px-2 py-0.5 rounded-full bg-bg-tertiary text-accent"
-          >
-            #{{ tag }}
-          </span>
-        </div>
-
-        <div class="flex items-center justify-between text-xs text-text-secondary pt-2 border-t border-border/40">
-          <span v-if="post.fishType" class="font-medium text-text-primary">
-            {{ post.fishType }} <span v-if="post.weight">({{ post.weight }} кг)</span>
-          </span>
-          <span v-else class="text-[11px] text-text-muted">
-            {{ new Date(post.createdAt).toLocaleDateString() }}
-          </span>
-        </div>
-      </div>
+        <h3 class="line-clamp-2 font-semibold text-text-primary">{{ post.catchDetails?.species || post.title || 'Улов' }}</h3>
+        <p class="mt-2 line-clamp-2 text-xs text-text-secondary">{{ post.text || post.description }}</p>
+      </router-link>
     </div>
-
-    <div v-if="loading" class="py-4 text-center">
-      <n-spin size="medium" />
-    </div>
+    <button v-if="nextCursor" type="button" class="mx-auto block rounded-full bg-bg-tertiary px-6 py-2" :disabled="loading" @click="loadPosts(nextCursor || undefined)">
+      {{ loading ? 'Завантаження...' : 'Показати ще' }}
+    </button>
   </div>
 </template>
