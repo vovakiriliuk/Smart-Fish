@@ -2,6 +2,22 @@ import { AxiosService } from './AxiosService';
 import type { CreatePostInput } from '../types/schemas/post.schema';
 import type { Post } from '../types/post';
 
+export interface FeedQueryParams {
+  sort?: 'popular' | 'latest';
+  species?: string;
+  method?: string;
+  limit?: number;
+  cursor?: string;
+}
+
+export interface FeedResponse {
+  data: Post[];
+  meta: {
+    limit: number;
+    nextCursor: string | null;
+  };
+}
+
 export const PostService = {
   createPost(data: CreatePostInput) {
     return AxiosService.post<Post>('/posts', data);
@@ -42,5 +58,13 @@ export const PostService = {
     return AxiosService.get<{ data: Post[]; meta: { limit: number; nextCursor: string | null } }>('/bookmarks/me', {
       params: { limit, cursor },
     });
+  },
+
+  getPopularFeed(params?: FeedQueryParams) {
+    return AxiosService.get<FeedResponse>('/posts/feed/popular', { params });
+  },
+
+  getFollowingFeed(params?: FeedQueryParams) {
+    return AxiosService.get<FeedResponse>('/posts/feed/following', { params });
   },
 };

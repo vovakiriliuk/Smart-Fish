@@ -1,17 +1,129 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
-import { NButton } from 'naive-ui'
-import { useRouter } from 'vue-router'
+import { ref, computed, watch } from 'vue'
+import { NButton, NSpin } from 'naive-ui'
+import { useRouter, useRoute } from 'vue-router'
 import { routes } from '../routes/routes'
-import { useFeed } from '../composables/useFeed'
+import { useFeed, type FeedTab } from '../composables/useFeed'
+import { useAuthStore } from '../stores/auth'
 import PostCard from '../components/PostCard.vue'
+import FeedTabs from '../components/feed/FeedTabs.vue'
+import FeedFilterBar from '../components/feed/FeedFilterBar.vue'
 
 const router = useRouter()
-const { posts, loading, error, nextCursor, fetchFeed } = useFeed()
+const route = useRoute()
+const authStore = useAuthStore()
 
-onMounted(async () => {
-  await fetchFeed()
+const { posts, loading, loadingMore, error, nextCursor, fetchFeed } = useFeed()
+
+const activeTab = ref<FeedTab>('popular')
+const selectedSpecies = ref<string>('')
+const selectedMethod = ref<string>('')
+
+const isAuthenticated = computed(() => {
+  const token = authStore.token || localStorage.getItem('token')
+  return Boolean(token && token !== 'null' && token !== 'undefined')
 })
+
+const hasActiveFilters = computed(() => Boolean(selectedSpecies.value || selectedMethod.value))
+
+const syncStateFromRoute = () => {
+  if (route.path === routes.FOLLOWING || route.path === '/following') {
+    activeTab.value = 'following'
+  } else if (route.query.tab === 'latest') {
+    activeTab.value = 'latest'
+  } else if (route.query.tab === 'following') {
+    activeTab.value = 'following'
+  } else {
+    activeTab.value = 'popular'
+  }
+
+  selectedSpecies.value = typeof route.query.species === 'string' ? route.query.species : ''
+  selectedMethod.value = typeof route.query.method === 'string' ? route.query.method : ''
+}
+
+const loadCurrentFeed = () => {
+  fetchFeed(
+    {
+      tab: activeTab.value,
+      species: selectedSpecies.value,
+      method: selectedMethod.value,
+      cursor: null,
+    },
+    false
+  )
+}
+
+watch(
+  () => [route.path, route.query.tab, route.query.species, route.query.method],
+  () => {
+    syncStateFromRoute()
+    loadCurrentFeed()
+  },
+  { immediate: true }
+)
+
+const updateRoute = (tab: FeedTab, species: string, method: string) => {
+  const query: Record<string, string | undefined> = {}
+
+  if (tab === 'following') {
+    if (species) query.species = species
+    if (method) query.method = method
+    router.push({ path: routes.FOLLOWING, query })
+    return
+  }
+
+  if (tab === 'latest') {
+    query.tab = 'latest'
+  }
+  if (species) query.species = species
+  if (method) query.method = method
+
+  router.push({ path: routes.HOME, query })
+}
+
+const handleTabChange = (newTab: FeedTab) => {
+  if (newTab === activeTab.value) return
+
+  if (newTab === 'following' && !isAuthenticated.value) {
+    router.push({
+      path: routes.LOGIN,
+      query: { redirect: routes.FOLLOWING },
+    })
+    return
+  }
+
+  activeTab.value = newTab
+  updateRoute(newTab, selectedSpecies.value, selectedMethod.value)
+}
+
+const handleSpeciesChange = (newSpecies: string) => {
+  selectedSpecies.value = newSpecies
+  updateRoute(activeTab.value, newSpecies, selectedMethod.value)
+}
+
+const handleMethodChange = (newMethod: string) => {
+  selectedMethod.value = newMethod
+  updateRoute(activeTab.value, selectedSpecies.value, newMethod)
+}
+
+const handleResetFilters = () => {
+  selectedSpecies.value = ''
+  selectedMethod.value = ''
+  updateRoute(activeTab.value, '', '')
+}
+
+const handleLoadMore = () => {
+  if (!nextCursor.value || loadingMore.value) return
+  fetchFeed(
+    {
+      tab: activeTab.value,
+      species: selectedSpecies.value,
+      method: selectedMethod.value,
+      cursor: nextCursor.value,
+    },
+    true
+  )
+}
 
 const navigateToLogin = () => {
   router.push(routes.LOGIN)
@@ -47,7 +159,7 @@ const handlePostUpdate = (index: number, updatedPost: any) => {
         Соціальна платформа для любителів рибалки. Діліться уловами, відмічайте секретні місця на карті та спілкуйтеся з рибалками по всій Україні.
       </p>
 
-      <div class="mb-14 flex flex-wrap justify-center gap-4">
+      <div v-if="!isAuthenticated" class="mb-14 flex flex-wrap justify-center gap-4">
         <n-button type="primary" size="large" class="px-8 font-semibold" @click="navigateToRegister">
           Приєднатися
         </n-button>
@@ -83,8 +195,8 @@ const handlePostUpdate = (index: number, updatedPost: any) => {
       </div>
     </section>
 
-    <section class="relative mx-auto max-w-6xl px-6 pb-24">
-      <div class="mb-14 text-center">
+    <section class="relative mx-auto max-w-6xl px-6 pb-20">
+      <div class="mb-12 text-center">
         <h2 class="text-3xl font-bold sm:text-4xl">Можливості платформи</h2>
         <p class="mt-3 text-text-secondary" style="font-family: 'Plus Jakarta Sans', sans-serif;">Усі необхідні інструменти в одному місці</p>
       </div>
@@ -116,34 +228,105 @@ const handlePostUpdate = (index: number, updatedPost: any) => {
       </div>
     </section>
 
-    <section class="relative mx-auto max-w-2xl px-6 pb-24">
-      <div class="mb-10 text-center">
-        <h2 class="text-3xl font-bold sm:text-4xl">Популярні улови</h2>
-      </div>
+    <section id="feed" class="relative mx-auto max-w-3xl px-6 pb-24">
+      <div class="mb-8 flex flex-col gap-6">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div>
+            <h2 class="text-3xl font-bold">Стрічка уловів</h2>
+            <p class="text-sm text-text-secondary mt-1">
+              Переглядайте трофеї, фільтруйте за видами риб та снастями
+            </p>
+          </div>
 
-      <div v-if="error" class="mb-6 rounded-xl bg-red-500/10 p-4 text-center text-red-500">
-        {{ error }}
-      </div>
+          <FeedTabs
+            :model-value="activeTab"
+            :is-authenticated="isAuthenticated"
+            @update:model-value="handleTabChange"
+          />
+        </div>
 
-      <div class="flex flex-col gap-6">
-        <PostCard 
-          v-for="(post, index) in posts" 
-          :key="post.id || (post as any)._id" 
-          :post="post" 
-          @update:post="handlePostUpdate(index, $event)"
+        <FeedFilterBar
+          :species="selectedSpecies"
+          :method="selectedMethod"
+          @update:species="handleSpeciesChange"
+          @update:method="handleMethodChange"
+          @reset="handleResetFilters"
         />
       </div>
 
-      <div v-if="loading" class="mt-8 flex justify-center text-text-secondary">
-        Завантаження уловів...
+      <div v-if="error" class="mb-6 rounded-xl bg-red-500/10 border border-red-500/30 p-4 text-center text-red-400">
+        {{ error }}
       </div>
 
-      <div v-else-if="nextCursor" class="mt-8 flex justify-center">
-        <n-button @click="fetchFeed(nextCursor)">Завантажити ще</n-button>
+      <div v-if="loading" class="py-16 flex flex-col items-center justify-center gap-3 text-text-secondary">
+        <n-spin size="large" />
+        <p class="text-sm">Завантаження стрічки...</p>
       </div>
-      
-      <div v-else-if="posts.length === 0 && !loading" class="mt-8 text-center text-text-secondary">
-        Поки що немає уловів.
+
+      <div v-else-if="activeTab === 'following' && posts.length === 0 && !hasActiveFilters" class="rounded-2xl border border-dashed border-border bg-bg-secondary/40 p-12 text-center">
+        <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-accent/10 text-accent text-2xl">
+          <i class="fa-solid fa-user-plus"></i>
+        </div>
+        <h3 class="text-xl font-bold mb-2">У вас ще немає підписок</h3>
+        <p class="mx-auto max-w-md text-sm text-text-secondary leading-relaxed mb-6">
+          Підписуйтесь на інших рибалок, щоб стежити за їхніми новими уловами, улюбленими локаціями та секретами тут.
+        </p>
+        <n-button type="primary" @click="handleTabChange('popular')">
+          Перейти до популярних уловів
+        </n-button>
+      </div>
+
+      <div v-else-if="posts.length === 0 && hasActiveFilters" class="rounded-2xl border border-dashed border-border bg-bg-secondary/40 p-12 text-center">
+        <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-teal-400/10 text-teal-400 text-2xl">
+          <i class="fa-solid fa-filter-circle-xmark"></i>
+        </div>
+        <h3 class="text-xl font-bold mb-2">Уловів не знайдено</h3>
+        <p class="mx-auto max-w-md text-sm text-text-secondary leading-relaxed mb-6">
+          За вибраними фільтрами
+          <span v-if="selectedSpecies">вид: <strong>{{ selectedSpecies }}</strong></span>
+          <span v-if="selectedSpecies && selectedMethod">, </span>
+          <span v-if="selectedMethod">метод: <strong>{{ selectedMethod }}</strong></span>
+          поки немає опублікованих записів.
+        </p>
+        <n-button type="primary" ghost @click="handleResetFilters">
+          Скинути всі фільтри
+        </n-button>
+      </div>
+
+      <div v-else-if="posts.length === 0" class="rounded-2xl border border-dashed border-border bg-bg-secondary/40 p-12 text-center">
+        <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-accent/10 text-accent text-2xl">
+          <i class="fa-solid fa-fish"></i>
+        </div>
+        <h3 class="text-xl font-bold mb-2">Поки що немає уловів</h3>
+        <p class="mx-auto max-w-md text-sm text-text-secondary leading-relaxed mb-6">
+          Будьте першим, хто поділиться своїм трофеєм з нашою рибальською спільнотою!
+        </p>
+        <n-button type="primary" @click="router.push(routes.CREATE_POST)">
+          Додати новий улов
+        </n-button>
+      </div>
+
+      <div v-else class="flex flex-col gap-6">
+        <PostCard
+          v-for="(post, index) in posts"
+          :key="post.id || (post as any)._id"
+          :post="post"
+          @update:post="handlePostUpdate(index, $event)"
+        />
+
+        <div v-if="nextCursor" class="mt-8 flex justify-center">
+          <n-button
+            type="primary"
+            ghost
+            size="large"
+            :loading="loadingMore"
+            :disabled="loadingMore"
+            class="px-8"
+            @click="handleLoadMore"
+          >
+            {{ loadingMore ? 'Завантаження...' : 'Завантажити ще' }}
+          </n-button>
+        </div>
       </div>
     </section>
   </main>

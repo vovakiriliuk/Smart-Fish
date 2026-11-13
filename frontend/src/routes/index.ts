@@ -11,6 +11,12 @@ export const router = createRouter({
       component: () => import('../pages/HomePage.vue')
     },
     {
+      path: routes.FOLLOWING,
+      name: 'Following',
+      component: () => import('../pages/HomePage.vue'),
+      meta: { requiresAuth: true }
+    },
+    {
       path: routes.LOGIN,
       name: 'Login',
       component: () => import('../pages/LoginPage.vue')

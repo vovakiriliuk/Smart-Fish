@@ -16,6 +16,8 @@ declare module 'vue' {
     CommentItem: typeof import('./src/components/comments/CommentItem.vue')['default']
     CommentTree: typeof import('./src/components/comments/CommentTree.vue')['default']
     EditProfileModal: typeof import('./src/components/profile/EditProfileModal.vue')['default']
+    FeedFilterBar: typeof import('./src/components/feed/FeedFilterBar.vue')['default']
+    FeedTabs: typeof import('./src/components/feed/FeedTabs.vue')['default']
     Footer: typeof import('./src/components/Footer.vue')['default']
     Header: typeof import('./src/components/Header.vue')['default']
     HelloWorld: typeof import('./src/components/HelloWorld.vue')['default']
