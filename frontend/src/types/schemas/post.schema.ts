@@ -15,3 +15,13 @@ export const createPostSchema = z.object({
 });
 
 export type CreatePostInput = z.infer<typeof createPostSchema>;
+
+export const editPostSchema = z.object({
+  text: z.string().max(2000, 'Текст не може перевищувати 2000 символів'),
+  species: z.string().max(100, 'Вид риби занадто довгий'),
+  weight: z.number().nonnegative('Вага не може бути від’ємною').optional(),
+  length: z.number().nonnegative('Довжина не може бути від’ємною').optional(),
+  tags: z.array(z.string()).max(10, 'Максимум 10 тегів'),
+});
+
+export type EditPostInput = z.infer<typeof editPostSchema>;

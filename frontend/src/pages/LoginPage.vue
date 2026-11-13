@@ -5,6 +5,7 @@ import { useAuthSubmit } from '../composables/useAuthSubmit';
 import type { LoginFormData } from '../types/types/auth.type';
 
 const { formRef, loading, handleSubmit } = useAuthSubmit();
+void formRef;
 const rules = useFormRules('login');
 
 const formData = ref<LoginFormData>({

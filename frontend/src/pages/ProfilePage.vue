@@ -25,6 +25,14 @@ const fetchProfile = async () => {
   try {
     const response = await ProfileService.getByUsername(username);
     profile.value = response.data;
+    const statsResponse = await ProfileService.getStats(username);
+    const stats = statsResponse.data as any;
+    profile.value.stats = {
+      postsCount: stats.posts ?? stats.postsCount ?? 0,
+      followersCount: stats.followers ?? stats.followersCount ?? 0,
+      followingCount: stats.following ?? stats.followingCount ?? 0,
+      totalLikes: stats.totalLikes ?? 0,
+    };
   } catch {
     notFound.value = true;
   } finally {
