@@ -1,11 +1,15 @@
 <script setup lang="ts">
-import { watch, ref, computed } from 'vue'
+import { watch, ref, computed, provide } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { NButton, NSpin } from 'naive-ui'
 import { usePost } from '../composables/usePost'
+import { useComments } from '../composables/useComments'
 import ImageCarousel from '../components/ImageCarousel.vue'
 import LikeButton from '../components/LikeButton.vue'
 import BookmarkButton from '../components/BookmarkButton.vue'
+import CommentForm from '../components/comments/CommentForm.vue'
+import CommentTree from '../components/comments/CommentTree.vue'
+import { COMMENTS_CONTEXT_KEY } from '../types/comment'
 
 const route = useRoute()
 const router = useRouter()
@@ -13,11 +17,46 @@ const router = useRouter()
 const { post, loading, error, fetchPost, deletePost, isAuthor } = usePost()
 const isDeleting = ref(false)
 
+const currentPostId = computed(() => String(route.params.id || ''))
+
+const {
+  comments,
+  loading: commentsLoading,
+  error: commentsError,
+  submitting: commentSubmitting,
+  fetchComments,
+  addComment,
+  updateComment,
+  deleteComment,
+  toggleLike: toggleCommentLike,
+  canEdit,
+  canDelete,
+} = useComments(currentPostId, {
+  onCommentsCountChange: (delta: number) => {
+    if (post.value) {
+      const currentCount = Number((post.value as any).commentsCount || 0)
+      const nextCount = Math.max(0, currentCount + delta)
+      ;(post.value as any).commentsCount = nextCount
+    }
+  },
+})
+
+provide(COMMENTS_CONTEXT_KEY, {
+  addComment,
+  updateComment,
+  deleteComment,
+  toggleLike: toggleCommentLike,
+  canEdit,
+  canDelete,
+})
+
 watch(
   () => route.params.id,
   (newId) => {
     if (newId) {
-      fetchPost(newId as string)
+      const idStr = String(newId)
+      fetchPost(idStr)
+      fetchComments(idStr)
     }
   },
   { immediate: true }
@@ -79,6 +118,10 @@ const handleBookmarkUpdate = (bookmarked: boolean) => {
     p.bookmarkedByMe = bookmarked
     p.isBookmarkedByMe = bookmarked
   }
+}
+
+const handleRootCommentSubmit = async (text: string) => {
+  await addComment(text, null)
 }
 </script>
 
@@ -170,10 +213,48 @@ const handleBookmarkUpdate = (bookmarked: boolean) => {
           </div>
         </div>
 
-        <div class="mt-8">
-          <h3 class="text-xl font-semibold mb-3 border-b border-border pb-2">Коментарі</h3>
-          <div class="bg-bg-primary/50 border border-dashed border-border rounded-lg p-5 text-center text-gray-500 mt-3">
-            <p>Секція коментарів перебуває в розробці...</p>
+        <div class="mt-10 border-t border-border pt-8">
+          <div class="flex items-center justify-between mb-6">
+            <h3 class="text-xl font-bold flex items-center gap-2.5">
+              <span>Коментарі</span>
+              <span class="text-xs font-semibold text-accent bg-accent/10 px-2.5 py-0.5 rounded-full border border-accent/20">
+                {{ (post as any)?.commentsCount ?? comments.length }}
+              </span>
+            </h3>
+          </div>
+
+          <div class="mb-8">
+            <CommentForm
+              placeholder="Напишіть коментар до цього улову..."
+              submitButtonText="Опублікувати"
+              :loading="commentSubmitting"
+              @submit="handleRootCommentSubmit"
+            />
+          </div>
+
+          <div v-if="commentsLoading" class="text-center py-10 flex flex-col items-center gap-3">
+            <n-spin size="medium" />
+            <p class="text-sm text-text-muted">Завантаження коментарів...</p>
+          </div>
+
+          <div v-else-if="commentsError" class="bg-red-500/10 border border-red-500/20 rounded-xl p-4 text-center">
+            <p class="text-sm text-red-400 mb-2">{{ commentsError }}</p>
+            <n-button size="small" tertiary type="error" @click="fetchComments()">
+              Спробувати знову
+            </n-button>
+          </div>
+
+          <div
+            v-else-if="comments.length === 0"
+            class="bg-bg-tertiary/40 border border-dashed border-border rounded-xl p-8 text-center text-text-muted"
+          >
+            <div class="text-2xl mb-2">💬</div>
+            <p class="text-sm font-medium text-text-secondary">Ще немає коментарів</p>
+            <p class="text-xs text-text-muted mt-1">Будьте першим, хто залишить коментар до цього улову!</p>
+          </div>
+
+          <div v-else>
+            <CommentTree :comments="comments" />
           </div>
         </div>
 
