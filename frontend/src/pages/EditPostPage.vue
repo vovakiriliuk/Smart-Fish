@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { z } from 'zod'
 import { PostService } from '../services/PostService'
 import { usePost } from '../composables/usePost'
+import { editPostSchema } from '../types/schemas/post.schema'
 
 const route = useRoute()
 const router = useRouter()
@@ -15,13 +15,6 @@ const existingImages = ref<string[]>([])
 const newFiles = ref<File[]>([])
 const form = ref({ text: '', species: '', weight: '', length: '', method: '', bait: '', locationName: '', isLocationHidden: false, tags: '' })
 const totalImages = computed(() => existingImages.value.length + newFiles.value.length)
-const schema = z.object({
-  text: z.string().max(2000, 'Текст не може перевищувати 2000 символів'),
-  species: z.string().max(100, 'Вид риби занадто довгий'),
-  weight: z.number().nonnegative('Вага не може бути від’ємною').optional(),
-  length: z.number().nonnegative('Довжина не може бути від’ємною').optional(),
-  tags: z.array(z.string()).max(10, 'Максимум 10 тегів'),
-})
 const postId = () => String(route.params.id)
 
 onMounted(async () => {
@@ -57,7 +50,7 @@ const removeNewFile = (index: number) => newFiles.value.splice(index, 1)
 const submit = async () => {
   errorMessage.value = ''
   const tags = form.value.tags.split(',').map(tag => tag.trim().toLowerCase()).filter(Boolean)
-  const parsed = schema.safeParse({
+  const parsed = editPostSchema.safeParse({
     text: form.value.text, species: form.value.species,
     weight: form.value.weight === '' ? undefined : Number(form.value.weight),
     length: form.value.length === '' ? undefined : Number(form.value.length), tags,
