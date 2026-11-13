@@ -12,6 +12,9 @@ export {}
 declare module 'vue' {
   export interface GlobalComponents {
     BookmarkButton: typeof import('./src/components/BookmarkButton.vue')['default']
+    CommentForm: typeof import('./src/components/comments/CommentForm.vue')['default']
+    CommentItem: typeof import('./src/components/comments/CommentItem.vue')['default']
+    CommentTree: typeof import('./src/components/comments/CommentTree.vue')['default']
     EditProfileModal: typeof import('./src/components/profile/EditProfileModal.vue')['default']
     Footer: typeof import('./src/components/Footer.vue')['default']
     Header: typeof import('./src/components/Header.vue')['default']
