@@ -20,6 +20,7 @@ import { SanitizeHtmlPipe } from 'src/common/pipes/sanitize-html.pipe';
 import { OptionalJwtAuthGuard } from 'src/auth/guards/optional-jwt-auth.guard';
 import { UpdatePostDto } from './dto/update-post.dto';
 import { DEFAULT_PAGINATION_LIMIT } from 'src/common/const/common.const';
+import { FeedQueryDto } from './dto/feed-query.dto';
 
 @Controller('posts')
 export class PostsController {
@@ -37,23 +38,30 @@ export class PostsController {
   @UseGuards(OptionalJwtAuthGuard)
   @Get('feed/popular')
   async getPopularFeed(
-    @Query() query: PaginationDto,
+    @Query() query: FeedQueryDto,
     @CurrentUser('sub') userId?: string,
   ) {
-    const limit = query.limit ?? DEFAULT_PAGINATION_LIMIT;
-
-    return this.postsService.getPopularFeed(limit, query.cursor, userId);
+    return this.postsService.getPopularFeed(query, userId);
   }
 
   @UseGuards(AuthGuard('jwt'))
   @Get('feed/following')
   async getFollowingFeed(
     @CurrentUser('sub') userId: string,
+    @Query() query: FeedQueryDto,
+  ) {
+    return this.postsService.getFollowingFeed(userId, query);
+  }
+
+  @UseGuards(OptionalJwtAuthGuard)
+  @Get('tags/:tag')
+  async getPostsByTag(
+    @Param('tag') tag: string,
     @Query() query: PaginationDto,
+    @CurrentUser('sub') userId?: string,
   ) {
     const limit = query.limit ?? DEFAULT_PAGINATION_LIMIT;
-
-    return this.postsService.getFollowingFeed(userId, limit, query.cursor);
+    return this.postsService.getPostsByTag(tag, limit, query.cursor, userId);
   }
 
   @UseGuards(OptionalJwtAuthGuard)

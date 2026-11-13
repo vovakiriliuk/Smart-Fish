@@ -19,6 +19,7 @@ import {
 } from './comments/schemas/comment-like.schema';
 import { Bookmark } from './bookmarks/schemas/bookmark.schema';
 import { Follow, FollowDocument } from './follows/schemas/follow.schema';
+import { Tag, TagDocument } from './tags/schemas/tags.schema';
 import { RedisService } from './redis/redis.service';
 import { getPostCommentsCacheKey } from './comments/utils/cache-key.utils';
 
@@ -63,6 +64,7 @@ async function bootstrap() {
     const followModel = app.get<Model<FollowDocument>>(
       getModelToken(Follow.name),
     );
+    const tagModel = app.get<Model<TagDocument>>(getModelToken(Tag.name));
     const redisService = app.get(RedisService);
 
     const existingSeedUsers = await userModel
@@ -75,10 +77,17 @@ async function bootstrap() {
       const seedUserIds = existingSeedUsers.map((u) => u._id);
       const seedPosts = await postModel
         .find({ author: { $in: seedUserIds } })
-        .select('_id')
+        .select('_id tags')
         .lean()
         .exec();
       const seedPostIds = seedPosts.map((p) => p._id);
+
+      const removedTagCounts = new Map<string, number>();
+      for (const post of seedPosts) {
+        for (const tag of new Set(post.tags ?? [])) {
+          removedTagCounts.set(tag, (removedTagCounts.get(tag) ?? 0) + 1);
+        }
+      }
 
       const seedComments = await commentModel
         .find({
@@ -140,6 +149,18 @@ async function bootstrap() {
 
       await postModel.deleteMany({ author: { $in: seedUserIds } }).exec();
       await userModel.deleteMany({ _id: { $in: seedUserIds } }).exec();
+
+      if (removedTagCounts.size > 0) {
+        await tagModel.bulkWrite(
+          Array.from(removedTagCounts.entries()).map(([name, count]) => ({
+            updateOne: {
+              filter: { name },
+              update: { $inc: { postsCount: -count } },
+            },
+          })),
+        );
+        await tagModel.deleteMany({ postsCount: { $lte: 0 } }).exec();
+      }
     }
 
     if (process.argv.includes('--clean')) {
@@ -926,6 +947,26 @@ async function bootstrap() {
         .exec();
     }
 
+    // Create/sync Tag documents so /api/tags/popular and /api/tags/search work out of the box
+    const tagCountByTag = new Map<string, number>();
+    for (const post of createdPosts) {
+      for (const tag of new Set(post.tags ?? [])) {
+        tagCountByTag.set(tag, (tagCountByTag.get(tag) ?? 0) + 1);
+      }
+    }
+
+    if (tagCountByTag.size > 0) {
+      await tagModel.bulkWrite(
+        Array.from(tagCountByTag.entries()).map(([name, count]) => ({
+          updateOne: {
+            filter: { name },
+            update: { $inc: { postsCount: count } },
+            upsert: true,
+          },
+        })),
+      );
+    }
+
     // Create sample Like documents so likedByMe works for seeded users
     const likesToInsert: { userId: Types.ObjectId; postId: Types.ObjectId }[] =
       [];
@@ -1333,7 +1374,7 @@ async function bootstrap() {
     );
 
     console.log(
-      `Seeded ${createdUsers.length} users, ${createdPosts.length} posts, ${likesToInsert.length} post likes, ${bookmarksToInsert.length} bookmarks, ${followsToInsert.length} follows, ${allSeededComments.length} comments, and ${commentLikesToInsert.length} comment likes (Password: ${SEED_PASSWORD}).`,
+      `Seeded ${createdUsers.length} users, ${createdPosts.length} posts, ${tagCountByTag.size} tags, ${likesToInsert.length} post likes, ${bookmarksToInsert.length} bookmarks, ${followsToInsert.length} follows, ${allSeededComments.length} comments, and ${commentLikesToInsert.length} comment likes (Password: ${SEED_PASSWORD}).`,
     );
   } finally {
     await app.close();

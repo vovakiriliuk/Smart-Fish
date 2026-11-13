@@ -5,8 +5,16 @@ export function normalizeTags({ value }: { value: unknown }): unknown {
     ...new Set(
       (value as unknown[])
         .filter((t): t is string => typeof t === 'string')
-        .map((t) => t.trim().toLowerCase())
+        .map((t) => normalizeTagName(t))
         .filter((t) => t.length > 0),
     ),
   ];
+}
+
+export function normalizeTagName(tag: string): string {
+  return tag.trim().replace(/^#+/, '').trim().toLowerCase();
+}
+
+export function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
