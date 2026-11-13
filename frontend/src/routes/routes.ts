@@ -1,5 +1,6 @@
 export const routes = {
   HOME: '/',
+  FOLLOWING: '/following',
   LOGIN: '/login',
   REGISTER: '/register',
   PROFILE: '/profile/:username',
