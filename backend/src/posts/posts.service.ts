@@ -18,9 +18,20 @@ import { UserRole } from 'src/users/schemas/user.schema';
 import { UpdatePostDto } from './dto/update-post.dto';
 import { AggregatedPost } from './interfaces/aggregated-post.interface';
 import { CommentsService } from 'src/comments/comments.service';
-import { AUTHOR_POPULATE } from 'src/common/const/common.const';
+import {
+  AUTHOR_POPULATE,
+  DEFAULT_PAGINATION_LIMIT,
+} from 'src/common/const/common.const';
 import { BookmarksService } from 'src/bookmarks/bookmarks.service';
 import { FollowsService } from 'src/follows/follows.service';
+import { TagsService } from 'src/tags/tags.service';
+import { FeedFilterOptions } from './interfaces/feed-filter-options.interface';
+import {
+  escapeRegex,
+  normalizeTagName,
+  normalizeTags,
+} from './utils/posts.utils';
+import { FeedQueryDto, FeedSort } from './dto/feed-query.dto';
 
 @Injectable()
 export class PostsService {
@@ -34,11 +45,16 @@ export class PostsService {
     private readonly bookmarksService: BookmarksService,
     @Inject(FollowsService)
     private readonly followsService: FollowsService,
+    @Inject(TagsService)
+    private readonly tagsService: TagsService,
   ) {}
 
   async create(createPostDto: CreatePostDto, userId: string) {
     const createdPost = new this.postModel({
       ...createPostDto,
+      tags: createPostDto.tags
+        ? (normalizeTags({ value: createPostDto.tags }) as string[])
+        : [],
       author: userId,
     });
 
@@ -51,8 +67,11 @@ export class PostsService {
     }
 
     const post = await createdPost.save();
-    await this.usersService.incrementPostsCount(userId);
-    await post.populate('author', AUTHOR_POPULATE);
+    await Promise.all([
+      this.usersService.incrementPostsCount(userId),
+      this.tagsService.incrementTags(post.tags),
+      post.populate('author', AUTHOR_POPULATE),
+    ]);
 
     return this.formatPost(post, userId, false, false);
   }
@@ -82,6 +101,9 @@ export class PostsService {
         `You do not have permission to edit this post`,
       );
     }
+
+    const previousTags = [...(post.tags ?? [])];
+    const tagsUpdated = updatePostDto.tags !== undefined;
 
     const finalText =
       updatePostDto.text !== undefined ? updatePostDto.text : post.text;
@@ -114,12 +136,15 @@ export class PostsService {
       post.catchDetails = updatePostDto.catchDetails;
     }
 
-    if (updatePostDto.tags !== undefined) {
-      post.tags = updatePostDto.tags;
+    if (tagsUpdated) {
+      post.tags = normalizeTags({ value: updatePostDto.tags }) as string[];
     }
 
     post.set('updatedAt', new Date());
     await post.save();
+    if (tagsUpdated) {
+      await this.tagsService.syncTagsOnUpdate(previousTags, post.tags);
+    }
     await post.populate('author', AUTHOR_POPULATE);
 
     return this.postProcessSingle(post, userId);
@@ -147,6 +172,7 @@ export class PostsService {
       this.usersService.decrementPostsCount(post.author.toString()),
       this.commentsService.deleteByPostId(id),
       this.bookmarksService.deleteByPostId(id),
+      this.tagsService.decrementTags(post.tags),
     ]);
   }
 
@@ -189,95 +215,29 @@ export class PostsService {
     };
   }
 
-  async getPopularFeed(limit: number, cursor?: string, currentUserId?: string) {
-    const bucketMs = 5 * 60 * 1000;
-    const now = new Date(Math.floor(Date.now() / bucketMs) * bucketMs);
-
-    let cursorData: { score: number; id: Types.ObjectId } | null = null;
-    if (cursor) {
-      cursorData = this.decodePopularCursor(cursor);
-    }
-
-    const pipeline: PipelineStage[] = [
-      {
-        $addFields: {
-          hoursAge: {
-            $max: [
-              0,
-              {
-                $divide: [{ $subtract: [now, '$createdAt'] }, 1000 * 60 * 60],
-              },
-            ],
-          },
-        },
-      },
-      {
-        $addFields: {
-          score: {
-            $round: [
-              {
-                $divide: [
-                  {
-                    $add: ['$likesCount', { $multiply: ['$commentsCount', 2] }],
-                  },
-                  { $pow: [{ $add: ['$hoursAge', 2] }, 1.5] },
-                ],
-              },
-              8,
-            ],
-          },
-        },
-      },
-    ];
-
-    if (cursorData) {
-      pipeline.push({
-        $match: {
-          _id: { $ne: cursorData.id },
-          $or: [
-            { score: { $lt: cursorData.score } },
-            {
-              score: cursorData.score,
-              _id: { $lt: cursorData.id },
-            },
-          ],
-        },
-      });
-    }
-
-    pipeline.push(
-      {
-        $sort: { score: -1, _id: -1 },
-      },
-      {
-        $limit: limit,
-      },
-    );
-
-    const posts = await this.postModel
-      .aggregate<AggregatedPost>(pipeline)
-      .exec();
-
-    await this.postModel.populate(posts, {
-      path: 'author',
-      select: AUTHOR_POPULATE,
+  async getPopularFeed(query: FeedQueryDto, currentUserId?: string) {
+    const limit = query.limit ?? DEFAULT_PAGINATION_LIMIT;
+    const sort = query.sort ?? FeedSort.POPULAR;
+    const baseFilter = this.buildBaseFilter({
+      species: query.species,
+      method: query.method,
     });
 
-    const lastPost = posts.length > 0 ? posts[posts.length - 1] : null;
-    const nextCursor =
-      lastPost && posts.length === limit
-        ? this.encodePopularCursor(lastPost.score, lastPost._id)
-        : null;
-
-    const formattedPosts = await this.postProcessMany(posts, currentUserId);
-
-    return {
-      data: formattedPosts,
-      meta: {
+    if (sort === FeedSort.LATEST) {
+      return this.findPostsByLatest(
+        baseFilter,
         limit,
-        nextCursor,
-      },
-    };
+        query.cursor,
+        currentUserId,
+      );
+    }
+
+    return this.findPostsByPopular(
+      baseFilter,
+      limit,
+      query.cursor,
+      currentUserId,
+    );
   }
 
   async getUserPosts(
@@ -461,12 +421,39 @@ export class PostsService {
     };
   }
 
-  async getFollowingFeed(userId: string, limit: number, cursor?: string) {
-    const cursorData = cursor ? this.decodeChronologicalCursor(cursor) : null;
-
+  async getFollowingFeed(userId: string, query: FeedQueryDto) {
+    const limit = query.limit ?? DEFAULT_PAGINATION_LIMIT;
     const followingIds = await this.followsService.getFollowingIds(userId);
 
     if (followingIds.length === 0) {
+      return {
+        data: [],
+        meta: { limit, nextCursor: null },
+      };
+    }
+    const sort = query.sort ?? FeedSort.LATEST;
+    const baseFilter = this.buildBaseFilter({
+      authorIds: followingIds,
+      species: query.species,
+      method: query.method,
+    });
+
+    if (sort === FeedSort.POPULAR) {
+      return this.findPostsByPopular(baseFilter, limit, query.cursor, userId);
+    }
+
+    return this.findPostsByLatest(baseFilter, limit, query.cursor, userId);
+  }
+
+  async getPostsByTag(
+    tag: string,
+    limit: number,
+    cursor?: string,
+    currentUserId?: string,
+  ) {
+    const normalizedTag = normalizeTagName(tag);
+
+    if (!normalizedTag) {
       return {
         data: [],
         meta: {
@@ -476,14 +463,153 @@ export class PostsService {
       };
     }
 
-    const query: Record<string, unknown> = {
-      author: { $in: followingIds },
-    };
+    return this.findPostsByLatest(
+      { tags: normalizedTag },
+      limit,
+      cursor,
+      currentUserId,
+    );
+  }
 
-    if (cursor) {
+  private buildBaseFilter({
+    authorIds,
+    tag,
+    species,
+    method,
+  }: FeedFilterOptions): Record<string, unknown> {
+    const filter: Record<string, unknown> = {};
+
+    if (authorIds) {
+      filter.author = { $in: authorIds };
+    }
+
+    if (tag) {
+      filter.tags = tag;
+    }
+
+    if (species) {
+      filter['catchDetails.species'] = new RegExp(
+        `^${escapeRegex(species)}$`,
+        'i',
+      );
+    }
+
+    if (method) {
+      filter['catchDetails.method'] = new RegExp(
+        `^${escapeRegex(method)}$`,
+        'i',
+      );
+    }
+
+    return filter;
+  }
+
+  private async findPostsByPopular(
+    baseFilter: Record<string, unknown>,
+    limit: number,
+    cursor?: string,
+    currentUserId?: string,
+  ) {
+    const bucketMs = 5 * 60 * 1000;
+    const now = new Date(Math.floor(Date.now() / bucketMs) * bucketMs);
+
+    const cursorData = cursor ? this.decodePopularCursor(cursor) : null;
+
+    const pipeline: PipelineStage[] = [];
+
+    if (Object.keys(baseFilter).length > 0) {
+      pipeline.push({ $match: baseFilter });
+    }
+
+    pipeline.push(
+      {
+        $addFields: {
+          hoursAge: {
+            $max: [
+              0,
+              {
+                $divide: [{ $subtract: [now, '$createdAt'] }, 1000 * 60 * 60],
+              },
+            ],
+          },
+        },
+      },
+      {
+        $addFields: {
+          score: {
+            $round: [
+              {
+                $divide: [
+                  {
+                    $add: ['$likesCount', { $multiply: ['$commentsCount', 2] }],
+                  },
+                  { $pow: [{ $add: ['$hoursAge', 2] }, 1.5] },
+                ],
+              },
+              8,
+            ],
+          },
+        },
+      },
+    );
+
+    if (cursorData) {
+      pipeline.push({
+        $match: {
+          _id: { $ne: cursorData.id },
+          $or: [
+            { score: { $lt: cursorData.score } },
+            {
+              score: cursorData.score,
+              _id: { $lt: cursorData.id },
+            },
+          ],
+        },
+      });
+    }
+
+    pipeline.push({ $sort: { score: -1, _id: -1 } }, { $limit: limit });
+
+    const posts = await this.postModel
+      .aggregate<AggregatedPost>(pipeline)
+      .exec();
+
+    await this.postModel.populate(posts, {
+      path: 'author',
+      select: AUTHOR_POPULATE,
+    });
+
+    const lastPost = posts.length > 0 ? posts[posts.length - 1] : null;
+    const nextCursor =
+      lastPost && posts.length === limit
+        ? this.encodePopularCursor(lastPost.score, lastPost._id)
+        : null;
+
+    const formattedPosts = await this.postProcessMany(posts, currentUserId);
+
+    return {
+      data: formattedPosts,
+      meta: {
+        limit,
+        nextCursor,
+      },
+    };
+  }
+
+  private async findPostsByLatest(
+    baseFilter: Record<string, unknown>,
+    limit: number,
+    cursor?: string,
+    currentUserId?: string,
+  ) {
+    const cursorData = cursor ? this.decodeChronologicalCursor(cursor) : null;
+
+    const query: Record<string, unknown> = { ...baseFilter };
+
+    if (cursorData) {
       query.$or = [
-        { createdAt: { $lt: cursorData!.createdAt } },
-        { createdAt: cursorData!.createdAt, _id: { $lt: cursorData!.id } },
+        { createdAt: { $lt: cursorData.createdAt } },
+        { createdAt: cursorData.createdAt, _id: { $lt: cursorData.id } },
       ];
     }
 
@@ -505,7 +631,7 @@ export class PostsService {
         ? this.encodeChronologicalCursor(lastPost.createdAt, lastPost._id)
         : null;
 
-    const formattedPosts = await this.postProcessMany(posts, userId);
+    const formattedPosts = await this.postProcessMany(posts, currentUserId);
 
     return {
       data: formattedPosts,
