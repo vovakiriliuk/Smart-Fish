@@ -10,12 +10,15 @@ import BookmarkButton from '../components/BookmarkButton.vue'
 import CommentForm from '../components/comments/CommentForm.vue'
 import CommentTree from '../components/comments/CommentTree.vue'
 import { COMMENTS_CONTEXT_KEY } from '../types/comment'
+import { useAuthStore } from '../stores/auth'
 
 const route = useRoute()
 const router = useRouter()
 
 const { post, loading, error, fetchPost, deletePost, isAuthor } = usePost()
 const isDeleting = ref(false)
+const authStore = useAuthStore()
+const isAdmin = computed(() => authStore.user?.role === 'admin')
 
 const currentPostId = computed(() => String(route.params.id || ''))
 
@@ -156,7 +159,7 @@ const handleRootCommentSubmit = async (text: string) => {
             </div>
           </router-link>
 
-          <div v-if="isAuthor(post)" class="flex gap-2">
+          <div v-if="isAuthor(post) || isAdmin" class="flex gap-2">
             <n-button type="primary" ghost @click="router.push(`/post/${String((post as any)._id || post.id)}/edit`)">
               Редагувати
             </n-button>

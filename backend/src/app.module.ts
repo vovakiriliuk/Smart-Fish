@@ -13,6 +13,7 @@ import { CommentsModule } from './comments/comments.module';
 import { BookmarksModule } from './bookmarks/bookmarks.module';
 import { FollowsModule } from './follows/follows.module';
 import { TagsModule } from './tags/tags.module';
+import { AdminModule } from './admin/admin.module';
 import * as Joi from 'joi';
 
 @Module({
@@ -72,6 +73,7 @@ import * as Joi from 'joi';
     BookmarksModule,
     FollowsModule,
     TagsModule,
+    AdminModule,
   ],
   controllers: [AppController],
   providers: [AppService],
