@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import type { Post } from '../types/post'
 import { AxiosService } from '../services/AxiosService'
 import BookmarkButton from './BookmarkButton.vue'
+import { getTagSlug, formatTagLabel } from '../utils/tag.utils'
 
 const props = defineProps<{ post: Post }>()
 const emit = defineEmits<{
@@ -19,10 +20,6 @@ const openPost = () => {
     router.push(`/post/${postId}`)
   }
 }
-
-const getTagSlug = (tag: string) => encodeURIComponent(tag.replace(/^#/, '').trim().toLowerCase())
-
-const formatTagLabel = (tag: string) => tag.replace(/^#/, '').trim()
 
 const toggleLike = async () => {
   if (isLoading.value) return

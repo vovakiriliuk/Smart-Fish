@@ -192,8 +192,9 @@ const handleRootCommentSubmit = async (text: string) => {
             {{ catchDetails.bait }}</span>
 
           <span v-if="(post as any).isLocationHidden"
-            class="bg-bg-primary border border-yellow-700/50 text-yellow-500 px-3 py-1.5 rounded-md text-sm font-medium">
-            🔒 Місце приховане
+            class="inline-flex items-center gap-1.5 bg-bg-primary border border-yellow-700/50 text-yellow-500 px-3 py-1.5 rounded-md text-sm font-medium">
+            <i class="fa-solid fa-lock"></i>
+            <span>Місце приховане</span>
           </span>
           <span v-else-if="(post as any).location?.name || (post as any).locationName"
             class="bg-bg-primary border border-green-700/50 text-green-500 px-3 py-1.5 rounded-md text-sm font-medium">

@@ -3,14 +3,11 @@ import { ref, onMounted } from 'vue'
 import { NSpin } from 'naive-ui'
 import { TagService } from '../../services/TagService'
 import type { PopularTag } from '../../types/types/tag.type'
+import { getTagSlug, formatTagLabel } from '../../utils/tag.utils'
 
 const tags = ref<PopularTag[]>([])
 const loading = ref(false)
 const error = ref<string | null>(null)
-
-const getTagSlug = (name: string) => encodeURIComponent(name.replace(/^#/, '').trim().toLowerCase())
-
-const formatTagLabel = (name: string) => name.replace(/^#/, '').trim()
 
 onMounted(async () => {
   loading.value = true
