@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { PostService } from '../services/PostService'
 import { usePost } from '../composables/usePost'
 import { editPostSchema } from '../types/schemas/post.schema'
+import TagAutocompleteInput from '../components/tags/TagAutocompleteInput.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -13,7 +14,17 @@ const submitting = ref(false)
 const errorMessage = ref('')
 const existingImages = ref<string[]>([])
 const newFiles = ref<File[]>([])
-const form = ref({ text: '', species: '', weight: '', length: '', method: '', bait: '', locationName: '', isLocationHidden: false, tags: '' })
+const form = ref({
+  text: '',
+  species: '',
+  weight: '',
+  length: '',
+  method: '',
+  bait: '',
+  locationName: '',
+  isLocationHidden: false,
+  tags: [] as string[],
+})
 const totalImages = computed(() => existingImages.value.length + newFiles.value.length)
 const postId = () => String(route.params.id)
 
@@ -26,12 +37,21 @@ onMounted(async () => {
     }
     const details = post.catchDetails || {}
     form.value = {
-      text: post.text || '', species: details.species || '',
+      text: post.text || '',
+      species: details.species || '',
       weight: details.weight == null ? '' : String(details.weight),
       length: details.length == null ? '' : String(details.length),
-      method: details.method || '', bait: details.bait || '',
+      method: details.method || '',
+      bait: details.bait || '',
       locationName: post.location?.name || '',
-      isLocationHidden: Boolean(post.location?.isHidden), tags: (post.tags || []).join(', '),
+      isLocationHidden: Boolean(post.location?.isHidden),
+      tags: Array.from(
+        new Set(
+          (post.tags || [])
+            .map((t: string) => t.replace(/^#/, '').trim().toLowerCase())
+            .filter(Boolean)
+        )
+      ) as string[],
     }
     existingImages.value = [...(post.images || [])]
   } catch (error: any) {
@@ -49,7 +69,9 @@ const removeNewFile = (index: number) => newFiles.value.splice(index, 1)
 
 const submit = async () => {
   errorMessage.value = ''
-  const tags = form.value.tags.split(',').map(tag => tag.trim().toLowerCase()).filter(Boolean)
+  const tags = Array.from(
+    new Set(form.value.tags.map(tag => tag.replace(/^#/, '').trim().toLowerCase()).filter(Boolean))
+  )
   const parsed = editPostSchema.safeParse({
     text: form.value.text, species: form.value.species,
     weight: form.value.weight === '' ? undefined : Number(form.value.weight),
@@ -91,7 +113,10 @@ const submit = async () => {
           <label>Вага (кг)<input v-model="form.weight" type="number" min="0" step="0.01" class="field" /></label><label>Довжина (см)<input v-model="form.length" type="number" min="0" step="0.1" class="field" /></label>
           <label>Принада<input v-model="form.bait" class="field" /></label><label>Локація<input v-model="form.locationName" class="field" /></label>
         </div>
-        <label class="block">Теги через кому<input v-model="form.tags" class="field" /></label>
+        <div>
+          <span class="mb-1 block">Теги</span>
+          <TagAutocompleteInput v-model="form.tags" />
+        </div>
         <div class="rounded-lg border border-border bg-bg-primary p-4"><div class="mb-3 flex justify-between text-sm text-text-secondary"><span>Зображення</span><span>{{ totalImages }}/5</span></div>
           <div class="flex flex-wrap gap-3"><div v-for="(image, index) in existingImages" :key="image" class="relative h-20 w-20"><img :src="image" class="h-full w-full rounded object-cover" /><button type="button" class="absolute -right-2 -top-2 rounded-full bg-red-600 px-2 text-white" @click="removeExistingImage(index)">×</button></div><div v-for="(file, index) in newFiles" :key="`${file.name}-${index}`" class="relative flex h-20 w-20 items-center justify-center rounded border border-border text-xs text-text-secondary">{{ file.name.slice(0, 10) }}<button type="button" class="absolute -right-2 -top-2 rounded-full bg-red-600 px-2 text-white" @click="removeNewFile(index)">×</button></div></div>
           <input class="mt-4 text-sm text-text-secondary" type="file" accept="image/*" multiple :disabled="totalImages >= 5" @change="handleFileChange" />
