@@ -20,6 +20,10 @@ const openPost = () => {
   }
 }
 
+const getTagSlug = (tag: string) => encodeURIComponent(tag.replace(/^#/, '').trim().toLowerCase())
+
+const formatTagLabel = (tag: string) => tag.replace(/^#/, '').trim()
+
 const toggleLike = async () => {
   if (isLoading.value) return
 
@@ -89,13 +93,15 @@ const updateBookmark = (newValue: boolean) => {
     </p>
 
     <div v-if="post.tags && post.tags.length > 0" class="mb-4 flex flex-wrap gap-2">
-      <span
+      <router-link
         v-for="tag in post.tags"
         :key="tag"
-        class="rounded-full bg-accent/10 px-3 py-1 text-xs text-accent"
+        :to="`/tags/${getTagSlug(tag)}`"
+        @click.stop
+        class="rounded-full bg-accent/10 px-3 py-1 text-xs text-accent transition hover:bg-accent/20"
       >
-        #{{ tag }}
-      </span>
+        #{{ formatTagLabel(tag) }}
+      </router-link>
     </div>
 
     <footer class="flex items-center gap-5 border-t border-border pt-3 text-sm text-text-secondary" @click.stop>
@@ -110,7 +116,7 @@ const updateBookmark = (newValue: boolean) => {
         <span>{{ post.likesCount || 0 }}</span>
       </button>
       <span>💬 {{ post.commentsCount || 0 }}</span>
-      
+
       <div class="ml-auto">
         <BookmarkButton
           :postId="String(post._id || post.id)"

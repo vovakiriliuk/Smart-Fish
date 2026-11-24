@@ -56,6 +56,11 @@ export const router = createRouter({
       name: 'SavedPosts',
       component: () => import('../pages/SavedPosts.vue'),
       meta: { requiresAuth: true }
+    },
+    {
+      path: routes.TAG_FEED,
+      name: 'TagFeed',
+      component: () => import('../pages/TagFeedPage.vue')
     }
   ]
 })
