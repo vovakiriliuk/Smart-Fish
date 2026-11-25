@@ -30,12 +30,12 @@ const handleMenuSelect = (key) => {
                     <router-link :to="option.key">{{ option.label }}</router-link>
                 </li>
             </ul>
-            <button 
+            <router-link to='/login' 
                 class="bg-bg-accent text-text-primary hover:bg-bg-primary hover:text-text-accent 
                        transition-colors duration-400 py-2 px-4 rounded-md cursor-pointer text-[16px]"
             >
                 Login
-            </button>
+            </router-link>
         </div>
 
         <div v-else>

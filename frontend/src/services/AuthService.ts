@@ -20,7 +20,19 @@ export const AuthService = {
     return response;
   },
 
-  logout() {
-    localStorage.removeItem('token');
+  async logout() {
+    try {
+      return await AxiosService.post('/auth/logout');
+    } finally {
+      localStorage.removeItem('token');
+    }
+  },
+
+  async getMe() {
+    return await AxiosService.get('/auth/me');
+  },
+
+  async refresh() {
+    return await AxiosService.post('/auth/refresh');
   }
 };

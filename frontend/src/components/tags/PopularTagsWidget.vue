@@ -3,7 +3,7 @@ import { ref, onMounted } from 'vue'
 import { NSpin } from 'naive-ui'
 import { TagService } from '../../services/TagService'
 import type { PopularTag } from '../../types/types/tag.type'
-import { getTagSlug, formatTagLabel } from '../../utils/tag.utils'
+import { getTagSlug, formatTagLabel } from '../../utils/tag'
 
 const tags = ref<PopularTag[]>([])
 const loading = ref(false)
@@ -14,7 +14,7 @@ onMounted(async () => {
   error.value = null
   try {
     const { data } = await TagService.getPopularTags()
-    tags.value = data
+    tags.value = data.data ?? []
   } catch {
     error.value = 'Не вдалося завантажити популярні теги'
   } finally {

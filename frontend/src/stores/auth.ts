@@ -40,12 +40,40 @@ export const useAuthStore = defineStore('auth', {
       if (this.token) localStorage.setItem('token', this.token);
       if (this.user) localStorage.setItem('user', JSON.stringify(this.user));
     },
-    logout() {
+    setToken(token: string) {
+      this.token = token;
+      localStorage.setItem('token', token);
+    },
+    clearSession() {
       this.user = null;
       this.token = null;
       localStorage.removeItem('token');
       localStorage.removeItem('user');
-      AuthService.logout();
+    },
+    async logout() {
+      try {
+        if (this.token) {
+          await AuthService.logout();
+        }
+      } catch {}
+      finally {
+        this.clearSession();
+      }
+    },
+    async fetchCurrentUser() {
+      if (!this.token) return;
+
+      try {
+        const response = await AuthService.getMe();
+        const user = response.data.user ?? response.data;
+        this.user = user;
+        localStorage.setItem('user', JSON.stringify(user));
+      } catch (error: any) {
+        const status = error?.response?.status;
+        if (status === 401 || status === 403) {
+          this.clearSession();
+        }
+      }
     }
   }
 });
