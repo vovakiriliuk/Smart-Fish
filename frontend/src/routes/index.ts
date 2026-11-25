@@ -4,10 +4,18 @@ import PostPage from '../pages/PostPage.vue'
 
 export const router = createRouter({
   history: createWebHistory(),
-  scrollBehavior(_to, _from, savedPosition) {
+  scrollBehavior(to, from, savedPosition) {
     if (savedPosition) {
       return savedPosition
     }
+
+    const feedPaths = [routes.HOME, routes.FOLLOWING]
+    const isStayingOnFeed = feedPaths.includes(to.path) && feedPaths.includes(from.path)
+
+    if (to.path === from.path || isStayingOnFeed) {
+      return false
+    }
+
     return { top: 0 }
   },
   routes: [
