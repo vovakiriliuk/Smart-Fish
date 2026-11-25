@@ -31,7 +31,10 @@ const handleLike = async () => {
   const token = localStorage.getItem('token') || sessionStorage.getItem('token')
   
   if (!token || token === 'null' || token === 'undefined') {
-    router.push(routes.LOGIN || '/login')
+    router.push({
+      path: routes.LOGIN,
+      query: { redirect: router.currentRoute.value.fullPath },
+    })
     return
   }
 
