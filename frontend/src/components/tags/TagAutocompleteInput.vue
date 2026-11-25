@@ -30,7 +30,7 @@ const handleSearch = (query: string) => {
   debounceTimer = setTimeout(async () => {
     try {
       const { data } = await TagService.searchTags(trimmed)
-      suggestions.value = data
+      suggestions.value = data.data
         .map((t) => normalizeTag(t))
         .filter((t) => t && !props.modelValue.includes(t))
     } catch {

@@ -4,6 +4,20 @@ import PostPage from '../pages/PostPage.vue'
 
 export const router = createRouter({
   history: createWebHistory(),
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) {
+      return savedPosition
+    }
+
+    const feedPaths = [routes.HOME, routes.FOLLOWING]
+    const isStayingOnFeed = feedPaths.includes(to.path) && feedPaths.includes(from.path)
+
+    if (to.path === from.path || isStayingOnFeed) {
+      return false
+    }
+
+    return { top: 0 }
+  },
   routes: [
     {
       path: routes.HOME,
@@ -66,6 +80,10 @@ export const router = createRouter({
 })
 
 router.beforeEach((to) => {
-  if (to.meta.requiresAuth && !localStorage.getItem('token')) return '/login'
+  if (to.meta.requiresAuth && !localStorage.getItem('token')) 
+    return {
+      path: routes.LOGIN,
+      query: { redirect: to.fullPath },
+    }
   return true
 })

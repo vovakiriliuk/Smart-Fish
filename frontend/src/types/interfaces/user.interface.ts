@@ -6,4 +6,5 @@ export interface User {
   email: string;
   avatarUrl?: string | null;
   role?: 'user' | 'admin' | string;
+  isActive?: boolean;
 }
