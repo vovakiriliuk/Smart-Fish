@@ -6,6 +6,7 @@ import { Post, PostSchema } from 'src/posts/schemas/post.schema';
 import { UsersModule } from 'src/users/users.module';
 import { CommentsController } from './comments.controller';
 import { CommentsService } from './comments.service';
+import { NotificationsModule } from 'src/notifications/notifications.module';
 
 @Module({
   imports: [
@@ -15,6 +16,7 @@ import { CommentsService } from './comments.service';
       { name: Post.name, schema: PostSchema },
     ]),
     forwardRef(() => UsersModule),
+    NotificationsModule,
   ],
   controllers: [CommentsController],
   providers: [CommentsService],

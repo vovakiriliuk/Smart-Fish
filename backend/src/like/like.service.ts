@@ -4,12 +4,15 @@ import { Model } from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
 import { CreateLikeDto } from './dto/create-like.dto';
 import { Post, PostDocument } from 'src/posts/schemas/post.schema';
+import { NotificationsService } from 'src/notifications/notifications.service';
+import { NotificationType } from 'src/notifications/schemas/notification.schema';
 
 @Injectable()
 export class LikeService {
   constructor(
     @InjectModel(Like.name) private readonly likeModel: Model<Like>,
     @InjectModel(Post.name) private readonly postModel: Model<PostDocument>,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async createLike(
@@ -28,6 +31,8 @@ export class LikeService {
       { _id: postId },
       { $inc: { likesCount: 1 } },
     );
+    const post = await this.postModel.findById(postId).select('author').lean().exec();
+    if (post) await this.notifications.create({ recipient: post.author, sender: userId, type: NotificationType.LIKE, post: postId, message: 'Ваш пост вподобали' });
     return like;
   }
 
