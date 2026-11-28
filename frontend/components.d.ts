@@ -30,11 +30,13 @@ declare module 'vue' {
     NFormItem: typeof import('naive-ui')['NFormItem']
     NInput: typeof import('naive-ui')['NInput']
     NMessageProvider: typeof import('naive-ui')['NMessageProvider']
+    PopularTagsWidget: typeof import('./src/components/tags/PopularTagsWidget.vue')['default']
     PostCard: typeof import('./src/components/PostCard.vue')['default']
     ProfileHeader: typeof import('./src/components/profile/ProfileHeader.vue')['default']
     ProfileStats: typeof import('./src/components/profile/ProfileStats.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
+    TagAutocompleteInput: typeof import('./src/components/tags/TagAutocompleteInput.vue')['default']
     UserPostsGrid: typeof import('./src/components/profile/UserPostsGrid.vue')['default']
   }
 }

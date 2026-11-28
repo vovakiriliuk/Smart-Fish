@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { PostService } from '../services/PostService';
 import { useRouter } from 'vue-router';
+import { routes } from '../routes/routes';
 
 const props = defineProps<{
   postId: string | number;
@@ -29,7 +30,10 @@ const toggleBookmark = async () => {
   } catch (error: any) {
     emit('update:modelValue', previousState);
     if (error?.response?.status === 401 || error?.response?.status === 403) {
-      router.push('/login');
+      router.push({
+        path: routes.LOGIN,
+        query: { redirect: router.currentRoute.value.fullPath },
+    });
     } else {
       console.error(error);
     }

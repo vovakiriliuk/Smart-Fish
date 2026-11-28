@@ -11,12 +11,12 @@ import {
   NButton,
   NCollapse,
   NCollapseItem,
-  NDynamicTags,
   useMessage,
   type UploadFileInfo
 } from 'naive-ui';
 import { createPostSchema } from '../types/schemas/post.schema';
 import { PostService } from '../services/PostService';
+import TagAutocompleteInput from '../components/tags/TagAutocompleteInput.vue';
 
 const router = useRouter();
 const message = useMessage();
@@ -58,11 +58,6 @@ const handleRemoveImage = (data: { file: UploadFileInfo }) => {
   }
 };
 
-const handleTagsChange = (tags: string[]) => {
-  const processedTags = tags.map(tag => tag.toLowerCase().trim());
-  formData.tags = Array.from(new Set(processedTags));
-};
-
 const handleSubmit = async () => {
   Object.keys(errors).forEach(key => delete errors[key]);
 
@@ -98,7 +93,7 @@ const handleSubmit = async () => {
       bait: validationResult.data.bait || undefined
     };
   }
-try {
+  try {
     loading.value = true;
     await PostService.createPost(backendPayload);
     message.success('Публікацію успішно створено!');
@@ -108,7 +103,6 @@ try {
   } finally {
     loading.value = false;
   }
-  
 };
 </script>
 
@@ -203,7 +197,7 @@ try {
         </div>
 
         <n-form-item label="Теги">
-          <n-dynamic-tags :value="formData.tags" @update:value="handleTagsChange" />
+          <TagAutocompleteInput v-model="formData.tags" />
         </n-form-item>
 
         <div class="flex justify-end gap-4 pt-4">

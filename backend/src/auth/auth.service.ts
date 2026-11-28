@@ -2,6 +2,7 @@ import {
   Injectable,
   ConflictException,
   UnauthorizedException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
@@ -10,6 +11,7 @@ import * as bcrypt from 'bcrypt';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { UsersService } from '../users/users.service';
+import { SanitizedUserDto } from 'src/users/dto/sanitized-user.dto';
 
 @Injectable()
 export class AuthService {
@@ -61,7 +63,12 @@ export class AuthService {
       displayName,
     });
 
-    return this.generateTokens(newUser._id.toString(), newUser.email);
+    const { accessToken, refreshToken } = await this.generateTokens(
+      newUser._id.toString(),
+      newUser.email,
+    );
+
+    return { accessToken, refreshToken, user: this.sanitizeUser(newUser) };
   }
 
   async login(loginDto: LoginDto) {
@@ -73,12 +80,21 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email or password');
     }
 
+    if (!user.isActive) {
+      throw new ForbiddenException('This user account is deactivated');
+    }
+
     const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
     if (!isPasswordValid) {
       throw new UnauthorizedException('Invalid email or password');
     }
 
-    return this.generateTokens(user._id.toString(), user.email);
+    const { accessToken, refreshToken } = await this.generateTokens(
+      user._id.toString(),
+      user.email,
+    );
+
+    return { accessToken, refreshToken, user: this.sanitizeUser(user) };
   }
 
   async refreshTokens(refreshToken: string) {
@@ -99,6 +115,10 @@ export class AuthService {
         throw new UnauthorizedException('Access denied');
       }
 
+      if (!user.isActive) {
+        throw new ForbiddenException('This user account is deactivated');
+      }
+
       const isRefreshValid = await bcrypt.compare(
         refreshToken,
         user.hashedRefreshToken,
@@ -108,12 +128,41 @@ export class AuthService {
       }
 
       return this.generateTokens(user._id.toString(), user.email);
-    } catch {
+    } catch (error) {
+      if (error instanceof ForbiddenException) {
+        throw error;
+      }
       throw new UnauthorizedException('Invalid or expired refresh token');
     }
   }
 
   async logout(userId: string) {
     await this.usersService.updateRefreshToken(userId, null);
+  }
+
+  async getMe(userId: string) {
+    const user = await this.usersService.findById(userId);
+
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+
+    if (!user.isActive) {
+      throw new ForbiddenException('This user account is deactivated');
+    }
+
+    return this.sanitizeUser(user);
+  }
+
+  sanitizeUser(user: SanitizedUserDto) {
+    return {
+      _id: user._id,
+      username: user.username,
+      displayName: user.displayName,
+      email: user.email,
+      avatarUrl: user.avatarUrl,
+      role: user.role,
+      isActive: user.isActive,
+    };
   }
 }

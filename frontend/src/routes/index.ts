@@ -5,6 +5,20 @@ import { useAuthStore } from '../stores/auth'
 
 export const router = createRouter({
   history: createWebHistory(),
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) {
+      return savedPosition
+    }
+
+    const feedPaths = [routes.HOME, routes.FOLLOWING]
+    const isStayingOnFeed = feedPaths.includes(to.path) && feedPaths.includes(from.path)
+
+    if (to.path === from.path || isStayingOnFeed) {
+      return false
+    }
+
+    return { top: 0 }
+  },
   routes: [
     {
       path: routes.HOME,
@@ -57,6 +71,11 @@ export const router = createRouter({
       name: 'SavedPosts',
       component: () => import('../pages/SavedPosts.vue'),
       meta: { requiresAuth: true }
+    },
+    {
+      path: routes.TAG_FEED,
+      name: 'TagFeed',
+      component: () => import('../pages/TagFeedPage.vue')
     }
     ,{ path: routes.ADMIN, name: 'AdminDashboard', component: () => import('../pages/AdminDashboardPage.vue'), meta: { requiresAdmin: true } }
     ,{ path: routes.ADMIN_USERS, name: 'AdminUsers', component: () => import('../pages/AdminUsersPage.vue'), meta: { requiresAdmin: true } }
@@ -64,11 +83,18 @@ export const router = createRouter({
 })
 
 router.beforeEach((to) => {
-  if (to.meta.requiresAuth && !localStorage.getItem('token')) return '/login'
+  if (to.meta.requiresAuth && !localStorage.getItem('token')) {
+    return {
+      path: routes.LOGIN,
+      query: { redirect: to.fullPath }
+    }
+  }
+
   if (to.meta.requiresAdmin) {
     const user = useAuthStore().user as any
-    if (!localStorage.getItem('token')) return '/login'
-    if (user?.role !== 'admin') return '/'
+    if (!localStorage.getItem('token')) return routes.LOGIN
+    if (user?.role !== 'admin') return routes.HOME
   }
+
   return true
 })

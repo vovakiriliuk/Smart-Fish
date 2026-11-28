@@ -15,7 +15,6 @@ import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { CurrentUser } from './decorators/current-user.decorator';
-import type { JwtPayload } from './interfaces/jwt-payload.interface';
 
 @Controller('auth')
 export class AuthController {
@@ -33,12 +32,12 @@ export class AuthController {
     @Body() registerDto: RegisterDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { accessToken, refreshToken } =
+    const { accessToken, refreshToken, user } =
       await this.authService.register(registerDto);
 
     res.cookie('refreshToken', refreshToken, this.cookieOptions);
 
-    return { accessToken };
+    return { accessToken, user };
   }
 
   @Post('login')
@@ -47,12 +46,12 @@ export class AuthController {
     @Body() loginDto: LoginDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { accessToken, refreshToken } =
+    const { accessToken, refreshToken, user } =
       await this.authService.login(loginDto);
 
     res.cookie('refreshToken', refreshToken, this.cookieOptions);
 
-    return { accessToken };
+    return { accessToken, user };
   }
 
   @Post('refresh')
@@ -86,10 +85,12 @@ export class AuthController {
 
   @UseGuards(AuthGuard('jwt'))
   @Get('me')
-  getMe(@CurrentUser() user: JwtPayload) {
+  async getMe(@CurrentUser('sub') userId: string) {
+    const sanitizedUser = await this.authService.getMe(userId);
+
     return {
       message: 'Profile retrieved',
-      user,
+      user: sanitizedUser,
     };
   }
 }
