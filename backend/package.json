@@ -42,6 +42,7 @@
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
     "reflect-metadata": "^0.2.2",
+    "resend": "^6.40.1",
     "rxjs": "^7.8.1",
     "sanitize-html": "^2.18.0",
     "throttler": "^0.0.1"
@@ -91,9 +92,11 @@
       "**/*.(t|j)s"
     ],
     "coverageDirectory": "../coverage",
-    "testEnvironment": "node"
-    ,"extensionsToTreatAsEsm": [".ts"]
-    ,"globals": {
+    "testEnvironment": "node",
+    "extensionsToTreatAsEsm": [
+      ".ts"
+    ],
+    "globals": {
       "ts-jest": {
         "useESM": true,
         "tsconfig": {

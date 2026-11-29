@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { routes } from './routes'
 import PostPage from '../pages/PostPage.vue'
+import { useAuthStore } from '../stores/auth'
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -76,14 +77,24 @@ export const router = createRouter({
       name: 'TagFeed',
       component: () => import('../pages/TagFeedPage.vue')
     }
+    ,{ path: routes.ADMIN, name: 'AdminDashboard', component: () => import('../pages/AdminDashboardPage.vue'), meta: { requiresAdmin: true } }
+    ,{ path: routes.ADMIN_USERS, name: 'AdminUsers', component: () => import('../pages/AdminUsersPage.vue'), meta: { requiresAdmin: true } }
   ]
 })
 
 router.beforeEach((to) => {
-  if (to.meta.requiresAuth && !localStorage.getItem('token')) 
+  if (to.meta.requiresAuth && !localStorage.getItem('token')) {
     return {
       path: routes.LOGIN,
-      query: { redirect: to.fullPath },
+      query: { redirect: to.fullPath }
     }
+  }
+
+  if (to.meta.requiresAdmin) {
+    const user = useAuthStore().user as any
+    if (!localStorage.getItem('token')) return routes.LOGIN
+    if (user?.role !== 'admin') return routes.HOME
+  }
+
   return true
 })

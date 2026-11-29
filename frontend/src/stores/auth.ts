@@ -24,6 +24,14 @@ export const useAuthStore = defineStore('auth', {
     };
   },
   actions: {
+    syncUserFromToken(token: string | null) {
+      if (!token) return;
+      try {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        this.user = { ...(this.user || { username: '', displayName: '', email: '' }), id: payload.sub, role: payload.role };
+        localStorage.setItem('user', JSON.stringify(this.user));
+      } catch { /* API will reject invalid tokens */ }
+    },
     async login(credentials: LoginFormData) {
       const response = await AuthService.login(credentials);
       this.user = response.data.user;
@@ -31,6 +39,7 @@ export const useAuthStore = defineStore('auth', {
 
       if (this.token) localStorage.setItem('token', this.token);
       if (this.user) localStorage.setItem('user', JSON.stringify(this.user));
+      this.syncUserFromToken(this.token);
     },
     async register(userData: RegisterFormData) {
       const response = await AuthService.register(userData);
@@ -39,6 +48,7 @@ export const useAuthStore = defineStore('auth', {
 
       if (this.token) localStorage.setItem('token', this.token);
       if (this.user) localStorage.setItem('user', JSON.stringify(this.user));
+      this.syncUserFromToken(this.token);
     },
     setToken(token: string) {
       this.token = token;

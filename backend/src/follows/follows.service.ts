@@ -9,6 +9,8 @@ import { Follow, FollowDocument } from './schemas/follow.schema';
 import { UsersService } from 'src/users/users.service';
 import { Model, Types } from 'mongoose';
 import { USER_SUMMARY_POPULATE } from 'src/common/const/common.const';
+import { NotificationsService } from 'src/notifications/notifications.service';
+import { NotificationType } from 'src/notifications/schemas/notification.schema';
 
 @Injectable()
 export class FollowsService {
@@ -17,6 +19,7 @@ export class FollowsService {
     private readonly followModel: Model<FollowDocument>,
     @Inject(forwardRef(() => UsersService))
     private readonly usersService: UsersService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async follow(followerId: string, targetUsername: string) {
@@ -50,6 +53,7 @@ export class FollowsService {
         followerId,
         targetUser._id,
       );
+      await this.notifications.create({ recipient: targetUser._id, sender: followerId, type: NotificationType.FOLLOW, message: 'На вас підписалися' });
     }
 
     return { isFollowing: true, followersCount };

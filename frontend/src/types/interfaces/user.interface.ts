@@ -4,7 +4,7 @@ export interface User {
   username: string;
   displayName: string;
   email: string;
-  avatarUrl?: string | null;
-  role?: 'user' | 'admin' | string;
+  role?: 'user' | 'admin';
   isActive?: boolean;
+  avatarUrl?: string | null;
 }
