@@ -10,6 +10,7 @@ import BookmarkButton from '../components/BookmarkButton.vue'
 import CommentForm from '../components/comments/CommentForm.vue'
 import CommentTree from '../components/comments/CommentTree.vue'
 import { COMMENTS_CONTEXT_KEY } from '../types/comment'
+import { useAuthStore } from '../stores/auth'
 import { getTagSlug, formatTagLabel } from '../utils/tag'
 
 const route = useRoute()
