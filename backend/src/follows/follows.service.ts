@@ -53,7 +53,12 @@ export class FollowsService {
         followerId,
         targetUser._id,
       );
-      await this.notifications.create({ recipient: targetUser._id, sender: followerId, type: NotificationType.FOLLOW, message: 'На вас підписалися' });
+      await this.notifications.create({
+        recipient: targetUser._id,
+        sender: followerId,
+        type: NotificationType.FOLLOW,
+        message: 'На вас підписалися',
+      });
     }
 
     return { isFollowing: true, followersCount };

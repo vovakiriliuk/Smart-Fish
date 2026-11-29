@@ -22,7 +22,11 @@ export class AuthService {
     private readonly configService: ConfigService,
   ) {}
 
-  private async generateTokens(userId: string, email: string, role: 'user' | 'admin') {
+  private async generateTokens(
+    userId: string,
+    email: string,
+    role: 'user' | 'admin',
+  ) {
     const payload = { sub: userId, email, role };
 
     const [accessToken, refreshToken] = await Promise.all([
@@ -80,8 +84,15 @@ export class AuthService {
     if (!apiKey || !from) return;
     try {
       const resend = new Resend(apiKey);
-      await resend.emails.send({ from, to: [email], subject: 'Ласкаво просимо до SmartFish', html: `<p>Вітаємо, ${displayName}!</p>` });
-    } catch { /* registration must not fail because email is unavailable */ }
+      await resend.emails.send({
+        from,
+        to: [email],
+        subject: 'Ласкаво просимо до SmartFish',
+        html: `<p>Вітаємо, ${displayName}!</p>`,
+      });
+    } catch {
+      /* registration must not fail because email is unavailable */
+    }
   }
 
   async login(loginDto: LoginDto) {
