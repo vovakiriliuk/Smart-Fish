@@ -9,11 +9,11 @@ export const TagService = {
   },
 
   getPopularTags() {
-    return AxiosService.get<{ data: PopularTag[] }>('/tags/popular');
+    return AxiosService.get<{ data: PopularTag[] } | PopularTag[]>('/tags/popular');
   },
 
   searchTags(q: string) {
-    return AxiosService.get<{ data: string[] }>('/tags/search', {
+    return AxiosService.get<{ data: string[] } | string[]>('/tags/search', {
       params: { q },
     });
   },

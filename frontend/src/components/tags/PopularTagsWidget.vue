@@ -14,7 +14,8 @@ onMounted(async () => {
   error.value = null
   try {
     const { data } = await TagService.getPopularTags()
-    tags.value = data.data ?? []
+    const list = Array.isArray(data) ? data : (data as any)?.data ?? []
+    tags.value = list
   } catch {
     error.value = 'Не вдалося завантажити популярні теги'
   } finally {

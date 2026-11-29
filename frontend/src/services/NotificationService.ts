@@ -1,14 +1,40 @@
 import { AxiosService } from './AxiosService'
-import type { NotificationResponse } from '../types/types/notification.type'
+import type {
+  NotificationListResponse,
+  UnreadCountResponse,
+} from '../types/types/notification.type'
 
 export const NotificationService = {
-  list(cursor?: string) {
-    return AxiosService.get<NotificationResponse>('/notifications', { params: { cursor, limit: 20 } })
+  getNotifications(cursor?: string | null, limit?: number) {
+    return AxiosService.get<NotificationListResponse>('/notifications', {
+      params: {
+        ...(cursor ? { cursor } : {}),
+        ...(limit ? { limit } : {}),
+      },
+    })
   },
-  markRead(id: string) {
-    return AxiosService.patch(`/notifications/${id}/read`)
+
+  getUnreadCount() {
+    return AxiosService.get<UnreadCountResponse | number>('/notifications/unread-count')
   },
-  markAllRead() {
-    return AxiosService.patch('/notifications/read-all')
+
+  async markAsRead(id: string) {
+    try {
+      return await AxiosService.patch<{ success?: boolean }>(`/notifications/${id}/read`)
+    } catch {
+      return await AxiosService.post<{ success?: boolean }>(`/notifications/${id}/read`)
+    }
+  },
+
+  async markAllAsRead() {
+    try {
+      return await AxiosService.patch<{ success?: boolean }>('/notifications/read-all')
+    } catch {
+      try {
+        return await AxiosService.post<{ success?: boolean }>('/notifications/read-all')
+      } catch {
+        return await AxiosService.put<{ success?: boolean }>('/notifications/read-all')
+      }
+    }
   },
 }
