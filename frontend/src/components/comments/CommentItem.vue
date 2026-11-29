@@ -1,130 +1,132 @@
 <script setup lang="ts">
-import { ref, computed, inject } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import type { CommentItemType, CommentsContext } from '../../types/comment';
-import { COMMENTS_CONTEXT_KEY } from '../../types/comment';
-import { formatCommentDate } from '../../utils/date';
-import { routes } from '../../routes/routes';
-import CommentForm from './CommentForm.vue';
-import CommentTree from './CommentTree.vue';
+import { ref, computed, inject } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+import type { CommentItemType, CommentsContext } from '../../types/comment'
+import { COMMENTS_CONTEXT_KEY } from '../../types/comment'
+import { formatCommentDate } from '../../utils/date'
+import { routes } from '../../routes/routes'
+import CommentForm from './CommentForm.vue'
+import CommentTree from './CommentTree.vue'
 
 const props = defineProps<{
-  comment: CommentItemType;
-  depth?: number;
-}>();
+  comment: CommentItemType
+  depth?: number
+}>()
 
-const router = useRouter();
-const route = useRoute();
-const context = inject<CommentsContext>(COMMENTS_CONTEXT_KEY);
+const router = useRouter()
+const route = useRoute()
+const context = inject<CommentsContext>(COMMENTS_CONTEXT_KEY)
 
-const isEditing = ref(false);
-const isReplying = ref(false);
-const isDeleting = ref(false);
-const isLiking = ref(false);
+const isEditing = ref(false)
+const isReplying = ref(false)
+const isDeleting = ref(false)
+const isLiking = ref(false)
 
 const effectiveDepth = computed(() => {
-  if (typeof props.comment.depth === 'number') return props.comment.depth;
-  if (typeof props.depth === 'number') return props.depth;
-  return 0;
-});
+  if (typeof props.comment.depth === 'number') return props.comment.depth
+  if (typeof props.depth === 'number') return props.depth
+  return 0
+})
 
-const canReply = computed(() => effectiveDepth.value < 3);
+const canReply = computed(() => effectiveDepth.value < 3)
 
-const authorUsername = computed(() => props.comment.author?.username || 'user');
+const authorUsername = computed(() => props.comment.author?.username || 'user')
 const authorDisplayName = computed(
   () => props.comment.author?.displayName || props.comment.author?.username || 'Користувач'
-);
-const authorAvatar = computed(() => props.comment.author?.avatarUrl || null);
-const authorInitial = computed(() => (authorDisplayName.value[0] || 'U').toUpperCase());
+)
+const authorAvatar = computed(() => props.comment.author?.avatarUrl || null)
+const authorInitial = computed(() => (authorDisplayName.value[0] || 'U').toUpperCase())
 
-const formattedDate = computed(() => formatCommentDate(props.comment.createdAt));
+const formattedDate = computed(() => formatCommentDate(props.comment.createdAt))
 const isEdited = computed(() => {
-  if (!props.comment.updatedAt || !props.comment.createdAt) return false;
-  return new Date(props.comment.updatedAt).getTime() - new Date(props.comment.createdAt).getTime() > 1000;
-});
+  if (!props.comment.updatedAt || !props.comment.createdAt) return false
+  return (
+    new Date(props.comment.updatedAt).getTime() - new Date(props.comment.createdAt).getTime() > 1000
+  )
+})
 
-const canUserEdit = computed(() => context?.canEdit?.(props.comment) ?? false);
-const canUserDelete = computed(() => context?.canDelete?.(props.comment) ?? false);
+const canUserEdit = computed(() => context?.canEdit?.(props.comment) ?? false)
+const canUserDelete = computed(() => context?.canDelete?.(props.comment) ?? false)
 
 const checkAuth = (): boolean => {
-  const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+  const token = localStorage.getItem('token') || sessionStorage.getItem('token')
   if (!token || token === 'null' || token === 'undefined') {
     router.push({
       path: routes.LOGIN || '/login',
       query: { redirect: route.fullPath },
-    });
-    return false;
+    })
+    return false
   }
-  return true;
-};
+  return true
+}
 
 const handleLike = async () => {
-  if (!checkAuth()) return;
-  if (isLiking.value) return;
+  if (!checkAuth()) return
+  if (isLiking.value) return
 
-  isLiking.value = true;
+  isLiking.value = true
   try {
     if (context?.toggleLike) {
-      await context.toggleLike(props.comment);
+      await context.toggleLike(props.comment)
     }
   } catch (err) {
-    console.error('Failed to toggle like on comment:', err);
+    console.error('Failed to toggle like on comment:', err)
   } finally {
-    isLiking.value = false;
+    isLiking.value = false
   }
-};
+}
 
 const toggleReply = () => {
-  if (!checkAuth()) return;
-  isReplying.value = !isReplying.value;
+  if (!checkAuth()) return
+  isReplying.value = !isReplying.value
   if (isReplying.value) {
-    isEditing.value = false;
+    isEditing.value = false
   }
-};
+}
 
 const startEdit = () => {
-  isEditing.value = true;
-  isReplying.value = false;
-};
+  isEditing.value = true
+  isReplying.value = false
+}
 
 const handleEditSubmit = async (newText: string) => {
-  if (!context?.updateComment) return;
+  if (!context?.updateComment) return
   try {
-    await context.updateComment(props.comment._id, newText);
-    isEditing.value = false;
+    await context.updateComment(props.comment._id, newText)
+    isEditing.value = false
   } catch (err: any) {
-    alert(err.response?.data?.message || 'Не вдалося оновити коментар');
+    alert(err.response?.data?.message || 'Не вдалося оновити коментар')
   }
-};
+}
 
 const handleReplySubmit = async (replyText: string) => {
-  if (!context?.addComment) return;
+  if (!context?.addComment) return
   try {
-    await context.addComment(replyText, props.comment._id);
-    isReplying.value = false;
+    await context.addComment(replyText, props.comment._id)
+    isReplying.value = false
   } catch (err: any) {
-    alert(err.response?.data?.message || 'Не вдалося надіслати відповідь');
+    alert(err.response?.data?.message || 'Не вдалося надіслати відповідь')
   }
-};
+}
 
 const handleDelete = async () => {
-  if (isDeleting.value) return;
+  if (isDeleting.value) return
   const confirmed = window.confirm(
     'Ви дійсно хочете видалити цей коментар? Усі відповіді також будуть видалені.'
-  );
-  if (!confirmed) return;
+  )
+  if (!confirmed) return
 
-  isDeleting.value = true;
+  isDeleting.value = true
   try {
     if (context?.deleteComment) {
-      await context.deleteComment(props.comment._id);
+      await context.deleteComment(props.comment._id)
     }
   } catch (err: any) {
-    alert(err.response?.data?.message || 'Не вдалося видалити коментар');
+    alert(err.response?.data?.message || 'Не вдалося видалити коментар')
   } finally {
-    isDeleting.value = false;
+    isDeleting.value = false
   }
-};
+}
 </script>
 
 <template>

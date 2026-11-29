@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, reactive } from 'vue';
-import { useRouter } from 'vue-router';
+import { ref, reactive } from 'vue'
+import { useRouter } from 'vue-router'
 import {
   NForm,
   NFormItem,
@@ -12,15 +12,15 @@ import {
   NCollapse,
   NCollapseItem,
   useMessage,
-  type UploadFileInfo
-} from 'naive-ui';
-import { createPostSchema } from '../types/schemas/post.schema';
-import { PostService } from '../services/PostService';
-import TagAutocompleteInput from '../components/tags/TagAutocompleteInput.vue';
+  type UploadFileInfo,
+} from 'naive-ui'
+import { createPostSchema } from '../types/schemas/post.schema'
+import { PostService } from '../services/PostService'
+import TagAutocompleteInput from '../components/tags/TagAutocompleteInput.vue'
 
-const router = useRouter();
-const message = useMessage();
-const loading = ref(false);
+const router = useRouter()
+const message = useMessage()
+const loading = ref(false)
 
 const formData = reactive({
   title: '',
@@ -33,56 +33,58 @@ const formData = reactive({
   bait: '',
   locationName: '',
   isLocationHidden: false,
-  tags: [] as string[]
-});
+  tags: [] as string[],
+})
 
-const fileList = ref<UploadFileInfo[]>([]);
-const errors = reactive<Record<string, string>>({});
+const fileList = ref<UploadFileInfo[]>([])
+const errors = reactive<Record<string, string>>({})
 
 const handleCustomUpload = async ({ file, onFinish, onError }: any) => {
   try {
-    const response = await PostService.uploadImage(file.file as File);
-    const uploadedUrl = response.data.url;
-    formData.images.push(uploadedUrl);
-    file.url = uploadedUrl;
-    onFinish();
+    const response = await PostService.uploadImage(file.file as File)
+    const uploadedUrl = response.data.url
+    formData.images.push(uploadedUrl)
+    file.url = uploadedUrl
+    onFinish()
   } catch (err) {
-    message.error('Не вдалося завантажити зображення');
-    onError();
+    message.error('Не вдалося завантажити зображення')
+    onError()
   }
-};
+}
 
 const handleRemoveImage = (data: { file: UploadFileInfo }) => {
   if (data.file.url) {
-    formData.images = formData.images.filter(url => url !== data.file.url);
+    formData.images = formData.images.filter((url) => url !== data.file.url)
   }
-};
+}
 
 const handleSubmit = async () => {
-  Object.keys(errors).forEach(key => delete errors[key]);
+  Object.keys(errors).forEach((key) => delete errors[key])
 
-  const validationResult = createPostSchema.safeParse(formData);
+  const validationResult = createPostSchema.safeParse(formData)
 
   if (!validationResult.success) {
-    validationResult.error.issues.forEach(issue => {
-      const fieldName = issue.path[0] as string;
-      errors[fieldName] = issue.message;
-    });
-    message.error('Будь ласка, перевірте правильність заповнення форми');
-    return;
+    validationResult.error.issues.forEach((issue) => {
+      const fieldName = issue.path[0] as string
+      errors[fieldName] = issue.message
+    })
+    message.error('Будь ласка, перевірте правильність заповнення форми')
+    return
   }
 
   const backendPayload = {
-    text: validationResult.data.title + (validationResult.data.content ? '\n\n' + validationResult.data.content : ''),
+    text:
+      validationResult.data.title +
+      (validationResult.data.content ? '\n\n' + validationResult.data.content : ''),
     images: validationResult.data.images,
-    tags: validationResult.data.tags
-  } as any;
+    tags: validationResult.data.tags,
+  } as any
 
   if (
-    validationResult.data.fishType || 
-    validationResult.data.weight || 
-    validationResult.data.length || 
-    validationResult.data.method || 
+    validationResult.data.fishType ||
+    validationResult.data.weight ||
+    validationResult.data.length ||
+    validationResult.data.method ||
     validationResult.data.bait
   ) {
     backendPayload.catchDetails = {
@@ -90,25 +92,25 @@ const handleSubmit = async () => {
       weight: validationResult.data.weight || undefined,
       length: validationResult.data.length || undefined,
       method: validationResult.data.method || undefined,
-      bait: validationResult.data.bait || undefined
-    };
+      bait: validationResult.data.bait || undefined,
+    }
   }
   try {
-    loading.value = true;
-    await PostService.createPost(backendPayload);
-    message.success('Публікацію успішно створено!');
-    router.push('/');
+    loading.value = true
+    await PostService.createPost(backendPayload)
+    message.success('Публікацію успішно створено!')
+    router.push('/')
   } catch (err: any) {
-    message.error(err.response?.data?.message || 'Помилка при створенні публікації');
+    message.error(err.response?.data?.message || 'Помилка при створенні публікації')
   } finally {
-    loading.value = false;
+    loading.value = false
   }
-};
+}
 </script>
 
 <template>
-  <main class="min-h-screen bg-bg-primary px-4 py-8 text-text-primary sm:px-6 lg:px-8">
-    <div class="mx-auto max-w-3xl space-y-6">
+  <main class="min-h-screen bg-bg-primary py-8 text-text-primary">
+    <div class="content-container space-y-6">
       <div class="border-b border-border pb-4">
         <h1 class="text-2xl font-bold sm:text-3xl">Створити публікацію</h1>
         <p class="text-sm text-text-secondary">Поділіться своїм досвідом риболовлі з спільнотою</p>
@@ -168,15 +170,30 @@ const handleSubmit = async () => {
               </n-form-item>
 
               <n-form-item label="Вага (кг)">
-                <n-input-number v-model:value="formData.weight" :min="0" :precision="2" class="w-full" placeholder="0.00" />
+                <n-input-number
+                  v-model:value="formData.weight"
+                  :min="0"
+                  :precision="2"
+                  class="w-full"
+                  placeholder="0.00"
+                />
               </n-form-item>
 
               <n-form-item label="Довжина (см)">
-                <n-input-number v-model:value="formData.length" :min="0" :precision="1" class="w-full" placeholder="0" />
+                <n-input-number
+                  v-model:value="formData.length"
+                  :min="0"
+                  :precision="1"
+                  class="w-full"
+                  placeholder="0"
+                />
               </n-form-item>
 
               <n-form-item label="Принада" class="sm:col-span-2">
-                <n-input v-model:value="formData.bait" placeholder="Наприклад: Воблер, Силікон 3 дюйми" />
+                <n-input
+                  v-model:value="formData.bait"
+                  placeholder="Наприклад: Воблер, Силікон 3 дюйми"
+                />
               </n-form-item>
             </div>
           </n-collapse-item>
@@ -184,7 +201,10 @@ const handleSubmit = async () => {
 
         <div class="rounded-2xl border border-border bg-bg-secondary p-4 space-y-4">
           <n-form-item label="Локація">
-            <n-input v-model:value="formData.locationName" placeholder="Вкажіть назву водойми або району" />
+            <n-input
+              v-model:value="formData.locationName"
+              placeholder="Вкажіть назву водойми або району"
+            />
           </n-form-item>
 
           <div class="flex items-center justify-between pt-2">

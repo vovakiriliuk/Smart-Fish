@@ -14,17 +14,25 @@ const emit = defineEmits<{
 
 const router = useRouter()
 const isLoading = ref(false)
-const author = computed(() => (typeof props.post.author === 'object' && props.post.author ? props.post.author : null))
+const author = computed(() =>
+  typeof props.post.author === 'object' && props.post.author ? props.post.author : null
+)
 const authorUsername = computed(() => author.value?.username || 'user')
-const authorDisplayName = computed(() => author.value?.displayName || props.post.authorName || 'Користувач')
+const authorDisplayName = computed(
+  () => author.value?.displayName || props.post.authorName || 'Користувач'
+)
 const authorAvatar = computed(() => author.value?.avatarUrl || null)
-const postText = computed(() => props.post.text || props.post.content || props.post.description || '')
+const postText = computed(
+  () => props.post.text || props.post.content || props.post.description || ''
+)
 const isLiked = computed(() => props.post.likedByMe ?? props.post.isLikedByMe ?? false)
 const catchDetails = computed(() => props.post.catchDetails || {})
 const hasCatchDetails = computed(() => Object.values(catchDetails.value).some(Boolean))
 const formattedDate = computed(() => {
   if (!props.post.createdAt) return ''
-  return new Intl.DateTimeFormat('uk-UA', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(props.post.createdAt))
+  return new Intl.DateTimeFormat('uk-UA', { dateStyle: 'medium', timeStyle: 'short' }).format(
+    new Date(props.post.createdAt)
+  )
 })
 
 const openPost = () => {
@@ -48,7 +56,7 @@ const toggleLike = async () => {
     ...props.post,
     likedByMe: nextLiked,
     isLikedByMe: nextLiked,
-    likesCount: nextCount
+    likesCount: nextCount,
   })
 
   isLoading.value = true
@@ -64,7 +72,7 @@ const toggleLike = async () => {
       ...props.post,
       likedByMe: previousLiked,
       isLikedByMe: previousLiked,
-      likesCount: previousCount
+      likesCount: previousCount,
     })
   } finally {
     isLoading.value = false
@@ -74,7 +82,7 @@ const toggleLike = async () => {
 const updateBookmark = (newValue: boolean) => {
   emit('update:post', {
     ...props.post,
-    bookmarkedByMe: newValue
+    bookmarkedByMe: newValue,
   })
 }
 </script>
@@ -85,36 +93,75 @@ const updateBookmark = (newValue: boolean) => {
     class="rounded-2xl border border-border bg-bg-secondary p-5 transition hover:-translate-y-0.5 hover:border-accent/60 hover:bg-bg-tertiary cursor-pointer"
   >
     <header class="mb-4 flex items-center gap-3">
-      <router-link :to="`/profile/${encodeURIComponent(authorUsername)}`" @click.stop class="shrink-0">
-        <img v-if="authorAvatar" :src="authorAvatar" :alt="authorDisplayName" class="h-10 w-10 rounded-full object-cover ring-1 ring-border" />
-        <span v-else class="flex h-10 w-10 items-center justify-center rounded-full bg-linear-to-br from-accent to-accent-2 font-bold text-bg-primary">{{ authorDisplayName[0]?.toUpperCase() || 'U' }}</span>
+      <router-link
+        :to="`/profile/${encodeURIComponent(authorUsername)}`"
+        @click.stop
+        class="shrink-0"
+      >
+        <img
+          v-if="authorAvatar"
+          :src="authorAvatar"
+          :alt="authorDisplayName"
+          class="h-10 w-10 rounded-full object-cover ring-1 ring-border"
+        />
+        <span
+          v-else
+          class="flex h-10 w-10 items-center justify-center rounded-full bg-linear-to-br from-accent to-accent-2 font-bold text-bg-primary"
+          >{{ authorDisplayName[0]?.toUpperCase() || 'U' }}</span
+        >
       </router-link>
       <div class="min-w-0">
-        <router-link :to="`/profile/${encodeURIComponent(authorUsername)}`" @click.stop class="block truncate font-semibold leading-tight hover:text-accent">{{ authorDisplayName }}</router-link>
+        <router-link
+          :to="`/profile/${encodeURIComponent(authorUsername)}`"
+          @click.stop
+          class="block truncate font-semibold leading-tight hover:text-accent"
+          >{{ authorDisplayName }}</router-link
+        >
         <div class="flex flex-wrap items-center gap-2 text-xs text-text-muted">
-          <router-link :to="`/profile/${encodeURIComponent(authorUsername)}`" @click.stop class="hover:text-accent">@{{ authorUsername }}</router-link>
+          <router-link
+            :to="`/profile/${encodeURIComponent(authorUsername)}`"
+            @click.stop
+            class="hover:text-accent"
+            >@{{ authorUsername }}</router-link
+          >
           <span v-if="formattedDate">· {{ formattedDate }}</span>
         </div>
       </div>
     </header>
 
-    <p v-if="postText" class="mb-4 whitespace-pre-wrap text-[15px] leading-relaxed">{{ postText }}</p>
+    <p v-if="postText" class="mb-4 whitespace-pre-wrap text-[15px] leading-relaxed">
+      {{ postText }}
+    </p>
 
     <div v-if="post.images?.length" class="mb-4 overflow-hidden rounded-xl" @click.stop>
       <ImageCarousel :images="post.images" />
     </div>
 
     <div v-if="hasCatchDetails" class="mb-4 flex flex-wrap gap-2">
-      <span v-if="catchDetails.species" class="post-detail-badge"><i class="fa-solid fa-fish" /> {{ catchDetails.species }}</span>
-      <span v-if="catchDetails.weight" class="post-detail-badge"><i class="fa-solid fa-weight-hanging" /> {{ catchDetails.weight }} кг</span>
-      <span v-if="catchDetails.length" class="post-detail-badge"><i class="fa-solid fa-ruler-horizontal" /> {{ catchDetails.length }} см</span>
-      <span v-if="catchDetails.method" class="post-detail-badge"><i class="fa-solid fa-water" /> {{ catchDetails.method }}</span>
-      <span v-if="catchDetails.bait" class="post-detail-badge"><i class="fa-solid fa-worm" /> {{ catchDetails.bait }}</span>
+      <span v-if="catchDetails.species" class="post-detail-badge"
+        ><i class="fa-solid fa-fish" /> {{ catchDetails.species }}</span
+      >
+      <span v-if="catchDetails.weight" class="post-detail-badge"
+        ><i class="fa-solid fa-weight-hanging" /> {{ catchDetails.weight }} кг</span
+      >
+      <span v-if="catchDetails.length" class="post-detail-badge"
+        ><i class="fa-solid fa-ruler-horizontal" /> {{ catchDetails.length }} см</span
+      >
+      <span v-if="catchDetails.method" class="post-detail-badge"
+        ><i class="fa-solid fa-water" /> {{ catchDetails.method }}</span
+      >
+      <span v-if="catchDetails.bait" class="post-detail-badge"
+        ><i class="fa-solid fa-worm" /> {{ catchDetails.bait }}</span
+      >
     </div>
 
     <p class="mb-3 text-sm text-accent-2">
-      <span v-if="post.isLocationHidden">Місце приховане <i class="fa-solid fa-lock"></i></span>
-      <span v-else-if="post.locationName">📍 {{ post.locationName }}</span>
+      <span v-if="post.isLocationHidden" class="inline-flex items-center gap-1.5"
+        >Місце приховане <i class="fa-solid fa-lock"></i
+      ></span>
+      <span v-else-if="post.locationName" class="inline-flex items-center gap-1.5"
+        ><i class="fa-solid fa-location-dot"></i> {{ post.locationName }}</span
+      >
     </p>
 
     <div v-if="post.tags && post.tags.length > 0" class="mb-4 flex flex-wrap gap-2">
@@ -129,7 +176,10 @@ const updateBookmark = (newValue: boolean) => {
       </router-link>
     </div>
 
-    <footer class="flex items-center gap-5 border-t border-border pt-3 text-sm text-text-secondary" @click.stop>
+    <footer
+      class="flex items-center gap-5 border-t border-border pt-3 text-sm text-text-secondary"
+      @click.stop
+    >
       <button
         type="button"
         class="flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
@@ -140,7 +190,9 @@ const updateBookmark = (newValue: boolean) => {
         <i :class="isLiked ? 'fa-solid fa-heart' : 'fa-regular fa-heart'"></i>
         <span>{{ post.likesCount || 0 }}</span>
       </button>
-      <span>💬 {{ post.commentsCount || 0 }}</span>
+      <span class="inline-flex items-center gap-1.5"
+        ><i class="fa-regular fa-comment"></i> {{ post.commentsCount || 0 }}</span
+      >
 
       <div class="ml-auto">
         <BookmarkButton

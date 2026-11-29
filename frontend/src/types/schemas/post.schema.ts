@@ -1,9 +1,12 @@
-import { z } from 'zod';
+import { z } from 'zod'
 
 export const createPostSchema = z.object({
-  title: z.string().min(3, "Заголовок має містити щонайменше 3 символи").max(100, "Заголовок не повинен перевищувати 100 символів"),
-  content: z.string().max(2000, "Текст не може перевищувати 2000 символів").optional(),
-  images: z.array(z.string()).max(5, "Максимум 5 зображень"),
+  title: z
+    .string()
+    .min(3, 'Заголовок має містити щонайменше 3 символи')
+    .max(100, 'Заголовок не повинен перевищувати 100 символів'),
+  content: z.string().max(2000, 'Текст не може перевищувати 2000 символів').optional(),
+  images: z.array(z.string()).max(5, 'Максимум 5 зображень'),
   fishType: z.string().optional(),
   weight: z.number().min(0, "Вага не може бути від'ємною").nullable().optional(),
   length: z.number().min(0, "Довжина не може бути від'ємною").nullable().optional(),
@@ -12,9 +15,9 @@ export const createPostSchema = z.object({
   locationName: z.string().optional(),
   isLocationHidden: z.boolean().default(false),
   tags: z.array(z.string()).default([]),
-});
+})
 
-export type CreatePostInput = z.infer<typeof createPostSchema>;
+export type CreatePostInput = z.infer<typeof createPostSchema>
 
 export const editPostSchema = z.object({
   text: z.string().max(2000, 'Текст не може перевищувати 2000 символів'),
@@ -22,6 +25,6 @@ export const editPostSchema = z.object({
   weight: z.number().nonnegative('Вага не може бути від’ємною').optional(),
   length: z.number().nonnegative('Довжина не може бути від’ємною').optional(),
   tags: z.array(z.string()).max(10, 'Максимум 10 тегів'),
-});
+})
 
-export type EditPostInput = z.infer<typeof editPostSchema>;
+export type EditPostInput = z.infer<typeof editPostSchema>

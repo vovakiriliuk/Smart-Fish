@@ -23,34 +23,34 @@ export const router = createRouter({
     {
       path: routes.HOME,
       name: 'Home',
-      component: () => import('../pages/HomePage.vue')
+      component: () => import('../pages/HomePage.vue'),
     },
     {
       path: routes.FOLLOWING,
       name: 'Following',
       component: () => import('../pages/HomePage.vue'),
-      meta: { requiresAuth: true }
+      meta: { requiresAuth: true },
     },
     {
       path: routes.LOGIN,
       name: 'Login',
-      component: () => import('../pages/LoginPage.vue')
+      component: () => import('../pages/LoginPage.vue'),
     },
     {
       path: routes.REGISTER,
       name: 'Register',
-      component: () => import('../pages/RegisterPage.vue')
+      component: () => import('../pages/RegisterPage.vue'),
     },
     {
       path: routes.CREATE_POST,
       name: 'CreatePost',
       component: () => import('../pages/CreatePostPage.vue'),
-      meta: { requiresAuth: true }
+      meta: { requiresAuth: true },
     },
     {
       path: '/post/:id',
       name: 'PostDetails',
-      component: PostPage
+      component: PostPage,
     },
     {
       path: '/post/:id/edit',
@@ -59,50 +59,60 @@ export const router = createRouter({
       meta: { requiresAuth: true },
       beforeEnter: () => {
         return localStorage.getItem('token') ? true : '/login'
-      }
+      },
     },
     {
       path: routes.PROFILE,
       name: 'Profile',
-      component: () => import('../pages/ProfilePage.vue')
+      component: () => import('../pages/ProfilePage.vue'),
     },
     {
       path: routes.SAVED_POSTS,
       name: 'SavedPosts',
       component: () => import('../pages/SavedPosts.vue'),
-      meta: { requiresAuth: true }
+      meta: { requiresAuth: true },
     },
     {
       path: routes.SEARCH,
       name: 'Search',
-      component: () => import('../pages/SearchPage.vue')
+      component: () => import('../pages/SearchPage.vue'),
     },
     {
       path: routes.NOTIFICATIONS,
       name: 'Notifications',
       component: () => import('../pages/NotificationsPage.vue'),
-      meta: { requiresAuth: true }
+      meta: { requiresAuth: true },
     },
     {
       path: routes.TAG_FEED,
       name: 'TagFeed',
-      component: () => import('../pages/TagFeedPage.vue')
+      component: () => import('../pages/TagFeedPage.vue'),
     },
-    { path: routes.ADMIN, name: 'AdminDashboard', component: () => import('../pages/AdminDashboardPage.vue'), meta: { requiresAdmin: true } },
-    { path: routes.ADMIN_USERS, name: 'AdminUsers', component: () => import('../pages/AdminUsersPage.vue'), meta: { requiresAdmin: true } },
+    {
+      path: routes.ADMIN,
+      name: 'AdminDashboard',
+      component: () => import('../pages/AdminDashboardPage.vue'),
+      meta: { requiresAdmin: true },
+    },
+    {
+      path: routes.ADMIN_USERS,
+      name: 'AdminUsers',
+      component: () => import('../pages/AdminUsersPage.vue'),
+      meta: { requiresAdmin: true },
+    },
     {
       path: '/:pathMatch(.*)*',
       name: 'NotFound',
-      component: () => import('../pages/NotFoundPage.vue')
-    }
-  ]
+      component: () => import('../pages/NotFoundPage.vue'),
+    },
+  ],
 })
 
 router.beforeEach((to) => {
   if (to.meta.requiresAuth && !localStorage.getItem('token')) {
     return {
       path: routes.LOGIN,
-      query: { redirect: to.fullPath }
+      query: { redirect: to.fullPath },
     }
   }
 

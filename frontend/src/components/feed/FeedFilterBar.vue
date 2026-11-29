@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed } from 'vue'
 
 const props = defineProps<{
-  species: string;
-  method: string;
-}>();
+  species: string
+  method: string
+}>()
 
 const emit = defineEmits<{
-  (e: 'update:species', value: string): void;
-  (e: 'update:method', value: string): void;
-  (e: 'reset'): void;
-}>();
+  (e: 'update:species', value: string): void
+  (e: 'update:method', value: string): void
+  (e: 'reset'): void
+}>()
 
 const popularSpecies = [
   'Щука',
@@ -25,7 +25,7 @@ const popularSpecies = [
   'Товстолоб',
   'Амур',
   'Харіус',
-];
+]
 
 const popularMethods = [
   'Спінінг',
@@ -38,47 +38,47 @@ const popularMethods = [
   'Нахлист',
   'Донка',
   'Зимова ловля',
-];
+]
 
-const hasActiveFilters = computed(() => Boolean(props.species || props.method));
+const hasActiveFilters = computed(() => Boolean(props.species || props.method))
 
 const handleSpeciesChange = (event: Event) => {
-  const value = (event.target as HTMLSelectElement).value;
-  emit('update:species', value);
-};
+  const value = (event.target as HTMLSelectElement).value
+  emit('update:species', value)
+}
 
 const handleMethodChange = (event: Event) => {
-  const value = (event.target as HTMLSelectElement).value;
-  emit('update:method', value);
-};
+  const value = (event.target as HTMLSelectElement).value
+  emit('update:method', value)
+}
 
 const toggleSpecies = (name: string) => {
   if (props.species.toLowerCase() === name.toLowerCase()) {
-    emit('update:species', '');
+    emit('update:species', '')
   } else {
-    emit('update:species', name);
+    emit('update:species', name)
   }
-};
+}
 
 const toggleMethod = (name: string) => {
   if (props.method.toLowerCase() === name.toLowerCase()) {
-    emit('update:method', '');
+    emit('update:method', '')
   } else {
-    emit('update:method', name);
+    emit('update:method', name)
   }
-};
+}
 
 const clearSpecies = () => {
-  emit('update:species', '');
-};
+  emit('update:species', '')
+}
 
 const clearMethod = () => {
-  emit('update:method', '');
-};
+  emit('update:method', '')
+}
 
 const resetAll = () => {
-  emit('reset');
-};
+  emit('reset')
+}
 </script>
 
 <template>
@@ -99,7 +99,9 @@ const resetAll = () => {
               {{ item }}
             </option>
           </select>
-          <div class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-text-muted text-xs">
+          <div
+            class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-text-muted text-xs"
+          >
             <i class="fa-solid fa-chevron-down"></i>
           </div>
         </div>
@@ -120,14 +122,18 @@ const resetAll = () => {
               {{ item }}
             </option>
           </select>
-          <div class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-text-muted text-xs">
+          <div
+            class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-text-muted text-xs"
+          >
             <i class="fa-solid fa-chevron-down"></i>
           </div>
         </div>
       </div>
     </div>
 
-    <div class="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs text-text-muted scrollbar-thin">
+    <div
+      class="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs text-text-muted scrollbar-thin"
+    >
       <span class="shrink-0 font-medium mr-1">Популярне:</span>
       <button
         v-for="item in popularSpecies.slice(0, 4)"
@@ -138,7 +144,7 @@ const resetAll = () => {
         :class="[
           species.toLowerCase() === item.toLowerCase()
             ? 'bg-accent/20 border-accent text-accent font-semibold'
-            : 'bg-bg-tertiary border-border text-text-secondary hover:border-text-muted hover:text-text-primary'
+            : 'bg-bg-tertiary border-border text-text-secondary hover:border-text-muted hover:text-text-primary',
         ]"
       >
         {{ item }}
@@ -155,7 +161,7 @@ const resetAll = () => {
         :class="[
           method.toLowerCase() === item.toLowerCase()
             ? 'bg-accent-2/20 border-accent-2 text-accent-2 font-semibold'
-            : 'bg-bg-tertiary border-border text-text-secondary hover:border-text-muted hover:text-text-primary'
+            : 'bg-bg-tertiary border-border text-text-secondary hover:border-text-muted hover:text-text-primary',
         ]"
       >
         {{ item }}
@@ -173,14 +179,16 @@ const resetAll = () => {
           v-if="species"
           class="inline-flex items-center gap-1.5 px-3 py-1 bg-accent/15 border border-accent/30 text-accent rounded-full text-xs font-medium"
         >
-          <span>🐟 Вид: <strong>{{ species }}</strong></span>
+          <span class="inline-flex items-center gap-1.5"
+            ><i class="fa-solid fa-fish"></i> Вид: <strong>{{ species }}</strong></span
+          >
           <button
             type="button"
             @click="clearSpecies"
             class="hover:text-white transition cursor-pointer p-0.5"
             title="Видалити фільтр"
           >
-            ✕
+            <i class="fa-solid fa-xmark"></i>
           </button>
         </span>
 
@@ -188,14 +196,16 @@ const resetAll = () => {
           v-if="method"
           class="inline-flex items-center gap-1.5 px-3 py-1 bg-accent-2/15 border border-accent-2/30 text-accent-2 rounded-full text-xs font-medium"
         >
-          <span>🎣 Метод: <strong>{{ method }}</strong></span>
+          <span class="inline-flex items-center gap-1.5"
+            ><i class="fa-solid fa-water"></i> Метод: <strong>{{ method }}</strong></span
+          >
           <button
             type="button"
             @click="clearMethod"
             class="hover:text-white transition cursor-pointer p-0.5"
             title="Видалити фільтр"
           >
-            ✕
+            <i class="fa-solid fa-xmark"></i>
           </button>
         </span>
       </div>

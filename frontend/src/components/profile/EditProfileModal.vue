@@ -1,63 +1,83 @@
 <script setup lang="ts">
-import { ref, reactive, watch } from 'vue';
-import { NModal, NForm, NFormItem, NInput, NSelect, NButton, useMessage } from 'naive-ui';
-import type { UserProfile, UpdateProfilePayload } from '../../types/types/profile.type';
-import { ProfileService } from '../../services/ProfileService';
-import { experienceOptions } from '../../constants/profile.constants';
+import { ref, reactive, watch } from 'vue'
+import { NModal, NForm, NFormItem, NInput, NSelect, NButton, useMessage } from 'naive-ui'
+import type { UserProfile, UpdateProfilePayload } from '../../types/types/profile.type'
+import { ProfileService } from '../../services/ProfileService'
+import { experienceOptions, fishingTypeOptions } from '../../constants/profile.constants'
 
 const props = defineProps<{
-  show: boolean;
-  profile: UserProfile;
-}>();
+  show: boolean
+  profile: UserProfile
+}>()
 
 const emit = defineEmits<{
-  (e: 'update:show', value: boolean): void;
-  (e: 'updated', updatedProfile: UserProfile): void;
-}>();
+  (e: 'update:show', value: boolean): void
+  (e: 'updated', updatedProfile: UserProfile): void
+}>()
 
-const message = useMessage();
-const loading = ref(false);
+const message = useMessage()
+const loading = ref(false)
 
 const formData = reactive<UpdateProfilePayload>({
   displayName: props.profile.displayName,
   bio: props.profile.bio || '',
-  experienceLevel: props.profile.experienceLevel || 'Beginner',
-  favoriteFishingType: props.profile.favoriteFishingType || '',
-});
+  experienceLevel: props.profile.experienceLevel || 'beginner',
+  favoriteFishingType: props.profile.favoriteFishingType || null,
+})
 
-watch(() => props.profile, (p) => {
-  formData.displayName = p.displayName;
-  formData.bio = p.bio || '';
-  formData.experienceLevel = p.experienceLevel || 'Beginner';
-  formData.favoriteFishingType = p.favoriteFishingType || '';
-});
+watch(
+  () => props.profile,
+  (p) => {
+    formData.displayName = p.displayName
+    formData.bio = p.bio || ''
+    formData.experienceLevel = p.experienceLevel || 'beginner'
+    formData.favoriteFishingType = p.favoriteFishingType || null
+  }
+)
 
-const handleClose = () => emit('update:show', false);
+const handleClose = () => emit('update:show', false)
 
 const handleSave = async () => {
   try {
-    loading.value = true;
-    const response = await ProfileService.updateProfile(formData);
-    message.success('Профіль успішно оновлено');
-    emit('updated', response.data);
-    handleClose();
+    loading.value = true
+    const payload: UpdateProfilePayload = {
+      displayName: formData.displayName,
+      bio: formData.bio,
+      experienceLevel: formData.experienceLevel || undefined,
+      favoriteFishingType: formData.favoriteFishingType || undefined,
+    }
+    const response = await ProfileService.updateProfile(payload)
+    message.success('Профіль успішно оновлено')
+    emit('updated', response.data)
+    handleClose()
   } catch {
-    message.error('Не вдалося оновити профіль');
+    message.error('Не вдалося оновити профіль')
   } finally {
-    loading.value = false;
+    loading.value = false
   }
-};
+}
 </script>
 
 <template>
-  <n-modal :show="show" preset="card" title="Редагування профілю" class="max-w-lg" @close="handleClose">
+  <n-modal
+    :show="show"
+    preset="card"
+    title="Редагування профілю"
+    class="max-w-lg"
+    @close="handleClose"
+  >
     <n-form label-placement="top" class="space-y-4">
       <n-form-item label="Відображуване ім'я">
         <n-input v-model:value="formData.displayName" placeholder="Введіть ваше ім'я" />
       </n-form-item>
 
       <n-form-item label="Про себе (Bio)">
-        <n-input v-model:value="formData.bio" type="textarea" placeholder="Короткий опис..." :rows="3" />
+        <n-input
+          v-model:value="formData.bio"
+          type="textarea"
+          placeholder="Короткий опис..."
+          :rows="3"
+        />
       </n-form-item>
 
       <n-form-item label="Рівень досвіду">
@@ -65,7 +85,12 @@ const handleSave = async () => {
       </n-form-item>
 
       <n-form-item label="Улюблений стиль риболовлі">
-        <n-input v-model:value="formData.favoriteFishingType" placeholder="Наприклад: Спінінг, Фідер" />
+        <n-select
+          v-model:value="formData.favoriteFishingType"
+          :options="fishingTypeOptions"
+          placeholder="Оберіть стиль риболовлі"
+          clearable
+        />
       </n-form-item>
     </n-form>
 

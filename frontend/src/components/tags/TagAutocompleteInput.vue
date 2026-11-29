@@ -30,7 +30,7 @@ const handleSearch = (query: string) => {
   debounceTimer = setTimeout(async () => {
     try {
       const { data } = await TagService.searchTags(trimmed)
-      const list = Array.isArray(data) ? data : (data as any)?.data ?? []
+      const list = Array.isArray(data) ? data : ((data as any)?.data ?? [])
       suggestions.value = list
         .map((t: any) => {
           const raw = typeof t === 'string' ? t : t?.name
@@ -86,13 +86,7 @@ onBeforeUnmount(() => {
     />
 
     <div v-if="modelValue.length > 0" class="flex flex-wrap gap-2">
-      <n-tag
-        v-for="tag in modelValue"
-        :key="tag"
-        closable
-        round
-        @close="removeTag(tag)"
-      >
+      <n-tag v-for="tag in modelValue" :key="tag" closable round @close="removeTag(tag)">
         #{{ tag }}
       </n-tag>
     </div>

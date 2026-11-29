@@ -1,99 +1,105 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
-import { NButton, NTag, NIcon, useMessage } from 'naive-ui';
-import { CameraOutline } from '@vicons/ionicons5';
-import type { UserProfile } from '../../types/types/profile.type';
-import { ProfileService } from '../../services/ProfileService';
-import { useAuthStore } from '../../stores/auth';
+import { ref, watch } from 'vue'
+import { NButton, NTag, NIcon, useMessage } from 'naive-ui'
+import { CameraOutline } from '@vicons/ionicons5'
+import type { UserProfile } from '../../types/types/profile.type'
+import { ProfileService } from '../../services/ProfileService'
+import { useAuthStore } from '../../stores/auth'
 
 const props = defineProps<{
-  profile: UserProfile;
-  isOwner: boolean;
-}>();
+  profile: UserProfile
+  isOwner: boolean
+}>()
 
 const emit = defineEmits<{
-  (e: 'edit'): void;
-  (e: 'followChanged', payload: { isFollowing: boolean; delta: number }): void;
-}>();
+  (e: 'edit'): void
+  (e: 'followChanged', payload: { isFollowing: boolean; delta: number }): void
+}>()
 
-const authStore = useAuthStore();
-const message = useMessage();
+const authStore = useAuthStore()
+const message = useMessage()
 
-const following = ref(props.profile.isFollowing ?? false);
-const followLoading = ref(false);
-const avatarUploading = ref(false);
-const coverUploading = ref(false);
+const following = ref(props.profile.isFollowing ?? false)
+const followLoading = ref(false)
+const avatarUploading = ref(false)
+const coverUploading = ref(false)
 
-watch(() => props.profile.isFollowing, (value) => {
-  if (typeof value === 'boolean') following.value = value;
-});
+watch(
+  () => props.profile.isFollowing,
+  (value) => {
+    if (typeof value === 'boolean') following.value = value
+  }
+)
 
-watch(() => props.profile.username, () => {
-  following.value = props.profile.isFollowing ?? false;
-});
+watch(
+  () => props.profile.username,
+  () => {
+    following.value = props.profile.isFollowing ?? false
+  }
+)
 
 const toggleFollow = async () => {
-  if (!authStore.token) return;
-  followLoading.value = true;
-  const wasFollowing = following.value;
+  if (!authStore.token) return
+  followLoading.value = true
+  const wasFollowing = following.value
 
-  following.value = !wasFollowing;
-  emit('followChanged', { isFollowing: following.value, delta: wasFollowing ? -1 : 1 });
+  following.value = !wasFollowing
+  emit('followChanged', { isFollowing: following.value, delta: wasFollowing ? -1 : 1 })
 
   try {
     if (wasFollowing) {
-      await ProfileService.unfollow(props.profile.username);
+      await ProfileService.unfollow(props.profile.username)
     } else {
-      await ProfileService.follow(props.profile.username);
+      await ProfileService.follow(props.profile.username)
     }
   } catch {
-    following.value = wasFollowing;
-    emit('followChanged', { isFollowing: wasFollowing, delta: wasFollowing ? 1 : -1 });
-    message.error('Не вдалося виконати дію');
+    following.value = wasFollowing
+    emit('followChanged', { isFollowing: wasFollowing, delta: wasFollowing ? 1 : -1 })
+    message.error('Не вдалося виконати дію')
   } finally {
-    followLoading.value = false;
+    followLoading.value = false
   }
-};
+}
 
 const triggerAvatarUpload = () => {
-  document.getElementById('avatar-upload')?.click();
-};
+  document.getElementById('avatar-upload')?.click()
+}
 
 const triggerCoverUpload = () => {
-  document.getElementById('cover-upload')?.click();
-};
+  document.getElementById('cover-upload')?.click()
+}
 
 const handleAvatarUpload = async (e: Event) => {
-  const file = (e.target as HTMLInputElement).files?.[0];
-  if (!file) return;
-  avatarUploading.value = true;
+  const file = (e.target as HTMLInputElement).files?.[0]
+  if (!file) return
+  avatarUploading.value = true
   try {
-    await ProfileService.uploadAvatar(file);
-    message.success('Аватар оновлено');
-    window.location.reload();
+    await ProfileService.uploadAvatar(file)
+    message.success('Аватар оновлено')
+    window.location.reload()
   } catch {
-    message.error('Не вдалося завантажити аватар');
+    message.error('Не вдалося завантажити аватар')
   } finally {
-    avatarUploading.value = false;
-    (e.target as HTMLInputElement).value = '';
+    avatarUploading.value = false
+    ;(e.target as HTMLInputElement).value = ''
   }
-};
+}
 
 const handleCoverUpload = async (e: Event) => {
-  const file = (e.target as HTMLInputElement).files?.[0];
-  if (!file) return;
-  coverUploading.value = true;
+  const file = (e.target as HTMLInputElement).files?.[0]
+  if (!file) return
+  coverUploading.value = true
   try {
-    await ProfileService.uploadCover(file);
-    message.success('Обкладинку оновлено');
-    window.location.reload();
+    await ProfileService.uploadCover(file)
+    message.success('Обкладинку оновлено')
+    window.location.reload()
   } catch {
-    message.error('Не вдалося завантажити обкладинку');
+    message.error('Не вдалося завантажити обкладинку')
   } finally {
-    coverUploading.value = false;
-    (e.target as HTMLInputElement).value = '';
+    coverUploading.value = false
+    ;(e.target as HTMLInputElement).value = ''
   }
-};
+}
 </script>
 
 <template>
@@ -118,20 +124,33 @@ const handleCoverUpload = async (e: Event) => {
           <camera-outline />
         </n-icon>
       </button>
-      <input id="cover-upload" type="file" accept="image/*" class="hidden" @change="handleCoverUpload" />
+      <input
+        id="cover-upload"
+        type="file"
+        accept="image/*"
+        class="hidden"
+        @change="handleCoverUpload"
+      />
     </div>
 
     <div class="relative px-6 pb-6 pt-4 sm:px-8">
-      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 -mt-16 sm:-mt-20 mb-4">
+      <div
+        class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 -mt-16 sm:-mt-20 mb-4"
+      >
         <div class="relative h-24 w-24 sm:h-32 sm:w-32 group flex-shrink-0">
-          <div class="h-full w-full rounded-full border-4 border-bg-secondary bg-bg-tertiary overflow-hidden shadow-xl">
+          <div
+            class="h-full w-full rounded-full border-4 border-bg-secondary bg-bg-tertiary overflow-hidden shadow-xl"
+          >
             <img
               v-if="profile.avatarUrl"
               :src="profile.avatarUrl"
               :alt="profile.displayName"
               class="h-full w-full object-cover"
             />
-            <div v-else class="flex h-full w-full items-center justify-center text-3xl font-bold text-accent">
+            <div
+              v-else
+              class="flex h-full w-full items-center justify-center text-3xl font-bold text-accent"
+            >
               <i class="fa-solid fa-user" />
             </div>
           </div>
@@ -147,7 +166,13 @@ const handleCoverUpload = async (e: Event) => {
               <camera-outline />
             </n-icon>
           </button>
-          <input id="avatar-upload" type="file" accept="image/*" class="hidden" @change="handleAvatarUpload" />
+          <input
+            id="avatar-upload"
+            type="file"
+            accept="image/*"
+            class="hidden"
+            @change="handleAvatarUpload"
+          />
         </div>
 
         <div class="mt-2 sm:mt-0 flex gap-2">
@@ -169,7 +194,9 @@ const handleCoverUpload = async (e: Event) => {
 
       <div class="space-y-3">
         <div>
-          <h1 class="text-2xl font-bold text-text-primary sm:text-3xl">{{ profile.displayName }}</h1>
+          <h1 class="text-2xl font-bold text-text-primary sm:text-3xl">
+            {{ profile.displayName }}
+          </h1>
           <p class="text-sm text-text-secondary">@{{ profile.username }}</p>
         </div>
 

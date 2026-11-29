@@ -79,9 +79,7 @@ const handleNotificationClick = async (item: NotificationItem) => {
 
   const sender = getSender(item)
   const username =
-    sender?.username ||
-    item.userId ||
-    (item.targetType === 'user' ? item.targetId : null)
+    sender?.username || item.userId || (item.targetType === 'user' ? item.targetId : null)
 
   if (username) {
     router.push(`/profile/${username}`)
@@ -102,14 +100,14 @@ onMounted(() => {
 </script>
 
 <template>
-  <main class="min-h-screen bg-bg-primary px-4 py-8 text-text-primary sm:px-6 lg:px-8">
-    <div class="mx-auto max-w-3xl space-y-6">
-      <div class="flex flex-col gap-4 rounded-2xl border border-border bg-bg-secondary p-6 sm:flex-row sm:items-center sm:justify-between">
+  <main class="min-h-screen bg-bg-primary py-8 text-text-primary">
+    <div class="content-container space-y-6">
+      <div
+        class="flex flex-col gap-4 rounded-2xl border border-border bg-bg-secondary p-6 sm:flex-row sm:items-center sm:justify-between"
+      >
         <div>
           <h1 class="text-2xl font-bold text-text-primary sm:text-3xl">Сповіщення</h1>
-          <p class="mt-1 text-sm text-text-secondary">
-            Непрочитаних: {{ unreadCount }}
-          </p>
+          <p class="mt-1 text-sm text-text-secondary">Непрочитаних: {{ unreadCount }}</p>
         </div>
 
         <n-button
@@ -143,7 +141,9 @@ onMounted(() => {
         v-else-if="notificationStore.notifications.length === 0"
         class="rounded-2xl border border-border bg-bg-secondary p-12 text-center space-y-3"
       >
-        <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-bg-tertiary text-text-muted">
+        <div
+          class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-bg-tertiary text-text-muted"
+        >
           <n-icon size="28">
             <NotificationsOutline />
           </n-icon>

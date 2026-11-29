@@ -7,7 +7,7 @@ export function usePost() {
   const post = ref<Post | null>(null)
   const loading = ref<boolean>(false)
   const error = ref<string | null>(null)
-  
+
   const authStore = useAuthStore()
 
   const fetchPost = async (id: string | number) => {
@@ -50,7 +50,9 @@ export function usePost() {
       } catch {}
     }
 
-    const currentUsername = String(user?.username || user?.name || '').toLowerCase().trim()
+    const currentUsername = String(user?.username || user?.name || '')
+      .toLowerCase()
+      .trim()
 
     let postAuthor = target
     if (typeof target === 'object' && target !== null) {
@@ -64,13 +66,17 @@ export function usePost() {
 
     if (typeof postAuthor === 'object' && postAuthor !== null) {
       postAuthorId = String(postAuthor._id || postAuthor.id || postAuthor.userId || '')
-      postAuthorUsername = String(postAuthor.username || postAuthor.name || '').toLowerCase().trim()
+      postAuthorUsername = String(postAuthor.username || postAuthor.name || '')
+        .toLowerCase()
+        .trim()
     } else {
       postAuthorId = String(postAuthor || '')
     }
 
     const idMatch = Boolean(currentUserId && postAuthorId && currentUserId === postAuthorId)
-    const usernameMatch = Boolean(currentUsername && postAuthorUsername && currentUsername === postAuthorUsername)
+    const usernameMatch = Boolean(
+      currentUsername && postAuthorUsername && currentUsername === postAuthorUsername
+    )
 
     return idMatch || usernameMatch
   }
@@ -81,6 +87,6 @@ export function usePost() {
     error,
     fetchPost,
     deletePost,
-    isAuthor
+    isAuthor,
   }
 }

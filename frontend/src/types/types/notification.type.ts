@@ -53,6 +53,8 @@ export interface UnreadCountResponse {
     count?: number
     unreadCount?: number
   }
+}
+
 export interface NotificationUser {
   username?: string
   displayName?: string

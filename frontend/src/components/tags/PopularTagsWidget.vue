@@ -14,7 +14,7 @@ onMounted(async () => {
   error.value = null
   try {
     const { data } = await TagService.getPopularTags()
-    const list = Array.isArray(data) ? data : (data as any)?.data ?? []
+    const list = Array.isArray(data) ? data : ((data as any)?.data ?? [])
     tags.value = list
   } catch {
     error.value = 'Не вдалося завантажити популярні теги'
@@ -36,9 +36,7 @@ onMounted(async () => {
       {{ error }}
     </div>
 
-    <div v-else-if="tags.length === 0" class="text-xs text-text-secondary">
-      Тегів поки немає
-    </div>
+    <div v-else-if="tags.length === 0" class="text-xs text-text-secondary">Тегів поки немає</div>
 
     <div v-else class="flex flex-wrap gap-2">
       <router-link

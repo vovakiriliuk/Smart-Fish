@@ -1,18 +1,18 @@
-import type { Post } from '../post';
+import type { Post } from '../post'
 
 export interface PopularTag {
-  name: string;
-  postsCount: number;
+  name: string
+  postsCount: number
 }
 
 export interface TagFeedResponse {
-  posts?: Post[];
-  data?: Post[];
-  totalCount?: number;
-  nextCursor?: string | null;
+  posts?: Post[]
+  data?: Post[]
+  totalCount?: number
+  nextCursor?: string | null
   meta?: {
-    limit?: number;
-    nextCursor?: string | null;
-    totalCount?: number;
-  };
+    limit?: number
+    nextCursor?: string | null
+    totalCount?: number
+  }
 }

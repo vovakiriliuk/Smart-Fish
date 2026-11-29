@@ -33,19 +33,18 @@ AxiosService.interceptors.request.use((config) => {
   return config
 })
 
-let isRefreshing = false;
-let failedQueue: Array<{ resolve: (token: string) => void; reject: (error: unknown) => void }> = [];
-
+let isRefreshing = false
+let failedQueue: Array<{ resolve: (token: string) => void; reject: (error: unknown) => void }> = []
 
 const processQueue = (error?: unknown, token: string | null = null) => {
   failedQueue.forEach(({ resolve, reject }) => {
     if (error || !token) {
-      reject(error);
+      reject(error)
     } else {
-      resolve(token);
+      resolve(token)
     }
-  });
-  failedQueue = [];
+  })
+  failedQueue = []
 }
 
 const AUTH_SKIP_URLS = ['/auth/login', '/auth/register', '/auth/refresh', '/auth/logout']

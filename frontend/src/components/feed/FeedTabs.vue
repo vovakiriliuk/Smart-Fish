@@ -1,29 +1,31 @@
 <script setup lang="ts">
-import type { FeedTab } from '../../composables/useFeed';
+import type { FeedTab } from '../../composables/useFeed'
 
 defineProps<{
-  modelValue: FeedTab;
-  isAuthenticated?: boolean;
-}>();
+  modelValue: FeedTab
+  isAuthenticated?: boolean
+}>()
 
 const emit = defineEmits<{
-  (e: 'update:modelValue', value: FeedTab): void;
-}>();
+  (e: 'update:modelValue', value: FeedTab): void
+}>()
 
 const tabs: { key: FeedTab; label: string; icon: string; requiresAuth?: boolean }[] = [
   { key: 'popular', label: 'Популярне', icon: 'fa-solid fa-fire' },
   { key: 'latest', label: 'Свіже', icon: 'fa-solid fa-clock' },
   { key: 'following', label: 'Підписки', icon: 'fa-solid fa-user-group', requiresAuth: true },
-];
+]
 
 const selectTab = (key: FeedTab) => {
-  emit('update:modelValue', key);
-};
+  emit('update:modelValue', key)
+}
 </script>
 
 <template>
   <div class="flex items-center justify-center sm:justify-start">
-    <div class="inline-flex p-1.5 bg-bg-secondary rounded-2xl border border-border shadow-inner max-w-full overflow-x-auto gap-1">
+    <div
+      class="inline-flex p-1.5 bg-bg-secondary rounded-2xl border border-border shadow-inner max-w-full overflow-x-auto gap-1"
+    >
       <button
         v-for="tab in tabs"
         :key="tab.key"
@@ -33,7 +35,7 @@ const selectTab = (key: FeedTab) => {
         :class="[
           modelValue === tab.key
             ? 'bg-linear-to-r from-accent to-accent-2 text-bg-primary shadow-sm'
-            : 'text-text-muted hover:text-text-primary hover:bg-bg-tertiary'
+            : 'text-text-muted hover:text-text-primary hover:bg-bg-tertiary',
         ]"
       >
         <i :class="tab.icon" class="text-xs"></i>

@@ -104,8 +104,7 @@ export const useNotificationStore = defineStore('notifications', {
           ? resData
           : (resData?.notifications ?? resData?.data ?? [])
 
-        const cursorValue: string | null =
-          resData?.nextCursor ?? resData?.meta?.nextCursor ?? null
+        const cursorValue: string | null = resData?.nextCursor ?? resData?.meta?.nextCursor ?? null
 
         if (isInitial) {
           this.notifications = list
@@ -137,10 +136,8 @@ export const useNotificationStore = defineStore('notifications', {
     },
 
     async markAsRead(id: string) {
-      const item = this.notifications.find(
-        (n) => n._id === id || n.id === id
-      )
-      const wasUnread = item ? (!item.isRead && !item.read) : false
+      const item = this.notifications.find((n) => n._id === id || n.id === id)
+      const wasUnread = item ? !item.isRead && !item.read : false
 
       if (item) {
         item.isRead = true

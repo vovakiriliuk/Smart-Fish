@@ -1,36 +1,43 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { routes } from '../routes/routes';
-import { useAuthStore } from '../stores/auth';
+import { computed } from 'vue'
+import { routes } from '../routes/routes'
+import { useAuthStore } from '../stores/auth'
 
-const currentYear = computed(() => new Date().getFullYear());
-const authStore = useAuthStore();
+const currentYear = computed(() => new Date().getFullYear())
+const authStore = useAuthStore()
 
 const quickLinks = computed(() => [
   { label: 'Головна стрічка', path: routes.HOME || '/' },
   { label: 'Додати улов', path: routes.CREATE_POST || '/post/create' },
   { label: 'Збережені пости', path: routes.SAVED_POSTS || '/saved' },
-  { label: 'Мій профіль', path: authStore.user?.username ? `/profile/${encodeURIComponent(authStore.user.username)}` : routes.LOGIN },
-]);
+  {
+    label: 'Мій профіль',
+    path: authStore.user?.username
+      ? `/profile/${encodeURIComponent(authStore.user.username)}`
+      : routes.LOGIN,
+  },
+])
 
 const infoLinks = [
   { label: 'Пошук', path: routes.SEARCH },
   { label: 'Сповіщення', path: routes.NOTIFICATIONS },
   { label: 'Правила спільноти', path: '/terms' },
   { label: 'Конфіденційність', path: '/privacy' },
-];
+]
 
 const socialLinks = [
   { icon: 'fa-brands fa-telegram', href: 'https://t.me', label: 'Telegram' },
   { icon: 'fa-brands fa-github', href: 'https://github.com', label: 'GitHub' },
   { icon: 'fa-brands fa-instagram', href: 'https://instagram.com', label: 'Instagram' },
   { icon: 'fa-brands fa-youtube', href: 'https://youtube.com', label: 'YouTube' },
-];
+]
 </script>
 
 <template>
-  <footer class="bg-bg-secondary border-t border-border text-text-secondary mt-16 transition-colors">
-    <div class="max-w-[1200px] mx-auto px-6 py-12">
+  <footer
+    class="bg-bg-secondary border-t border-border text-text-secondary mt-16 transition-colors"
+  >
+    <div class="page-container py-12">
       <div class="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12">
         <div class="md:col-span-5 flex flex-col gap-4">
           <router-link to="/" class="flex items-center gap-3 w-fit group">
@@ -45,7 +52,8 @@ const socialLinks = [
           </router-link>
 
           <p class="text-sm text-text-muted leading-relaxed max-w-sm">
-            Платформа та інтерактивна спільнота рибалок. Діліться своїми найкращими уловами, відкривайте перевірені водойми та знаходьте однодумців по всій країні.
+            Платформа та інтерактивна спільнота рибалок. Діліться своїми найкращими уловами,
+            відкривайте перевірені водойми та знаходьте однодумців по всій країні.
           </p>
 
           <div class="flex items-center gap-2.5 pt-2">
@@ -64,7 +72,9 @@ const socialLinks = [
         </div>
 
         <div class="md:col-span-3">
-          <h4 class="text-sm font-semibold text-text-primary uppercase tracking-wider mb-4 flex items-center gap-2">
+          <h4
+            class="text-sm font-semibold text-text-primary uppercase tracking-wider mb-4 flex items-center gap-2"
+          >
             <span>Навігація</span>
           </h4>
           <ul class="space-y-2.5 text-sm">
@@ -94,8 +104,10 @@ const socialLinks = [
             </li>
           </ul>
 
-          <div class="bg-bg-tertiary/60 border border-border/80 rounded-xl p-3.5 flex items-start gap-3">
-            <span class="text-xl shrink-0">🎣</span>
+          <div
+            class="bg-bg-tertiary/60 border border-border/80 rounded-xl p-3.5 flex items-start gap-3"
+          >
+            <i class="fa-solid fa-fish-fins text-xl shrink-0 text-accent mt-0.5"></i>
             <div class="text-xs text-text-muted leading-relaxed">
               <span class="font-medium text-text-primary">Ні хвоста, ні луски!</span>
               Фіксуйте вагу, довжину та наживку у своїх записах, щоб пам'ятати кожен трофей.
@@ -104,11 +116,13 @@ const socialLinks = [
         </div>
       </div>
 
-      <div class="border-t border-border/60 mt-10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-text-muted">
+      <div
+        class="border-t border-border/60 mt-10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-text-muted"
+      >
         <p>© {{ currentYear }} SmartFish. Всі права захищені.</p>
         <p class="flex items-center gap-1.5">
           <span>Створено для рибалок</span>
-          <span class="text-accent">🐟</span>
+          <i class="fa-solid fa-fish text-accent"></i>
         </p>
       </div>
     </div>

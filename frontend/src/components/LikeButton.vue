@@ -19,17 +19,23 @@ const liked = ref(props.initialLiked)
 const count = ref(Math.max(0, props.initialCount))
 const loading = ref(false)
 
-watch(() => props.initialLiked, (newVal) => {
-  liked.value = newVal
-})
+watch(
+  () => props.initialLiked,
+  (newVal) => {
+    liked.value = newVal
+  }
+)
 
-watch(() => props.initialCount, (newVal) => {
-  count.value = Math.max(0, newVal)
-})
+watch(
+  () => props.initialCount,
+  (newVal) => {
+    count.value = Math.max(0, newVal)
+  }
+)
 
 const handleLike = async () => {
   const token = localStorage.getItem('token') || sessionStorage.getItem('token')
-  
+
   if (!token || token === 'null' || token === 'undefined') {
     router.push({
       path: routes.LOGIN,
@@ -72,8 +78,8 @@ const handleLike = async () => {
 </script>
 
 <template>
-  <button 
-    @click="handleLike" 
+  <button
+    @click="handleLike"
     class="flex items-center gap-1.5 transition-colors cursor-pointer"
     :class="liked ? 'text-red-500' : 'text-gray-500 hover:text-gray-700'"
   >

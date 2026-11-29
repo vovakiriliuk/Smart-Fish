@@ -52,47 +52,57 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="max-w-2xl mx-auto py-8 px-4">
-    <h1 class="text-2xl font-bold mb-6">Збережене</h1>
+  <main class="min-h-screen bg-bg-primary text-text-primary py-8">
+    <div class="page-container">
+      <h1 class="text-2xl font-bold mb-6 sm:text-3xl">Збережене</h1>
 
-    <div v-if="isLoading" class="flex justify-center py-10">
-      <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-accent"></div>
-    </div>
+      <div v-if="isLoading" class="flex justify-center py-10">
+        <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-accent"></div>
+      </div>
 
-    <div v-else-if="error" class="text-center py-10 text-red-500">
-      <p>{{ error }}</p>
-      <button @click="fetchBookmarks()" class="mt-4 px-4 py-2 bg-accent text-white rounded-lg">
-        Спробувати знову
-      </button>
-    </div>
-
-    <div v-else-if="posts.length === 0" class="text-center py-16 bg-bg-secondary rounded-2xl border border-border">
-      <div class="text-4xl mb-4">🔖</div>
-      <h2 class="text-xl font-semibold mb-2">Немає збережених постів</h2>
-      <p class="text-text-secondary mb-6">Ви ще не додали жодного поста в закладки.</p>
-      <router-link to="/" class="px-6 py-2.5 bg-accent text-white rounded-lg hover:bg-accent-2 transition">
-        Перейти до стрічки
-      </router-link>
-    </div>
-
-    <div v-else class="flex flex-col gap-5">
-      <PostCard
-        v-for="(post, index) in posts"
-        :key="post._id || post.id"
-        :post="post"
-        @update:post="(updatedPost) => updatePost(updatedPost, index)"
-      />
-
-      <div v-if="nextCursor" class="flex justify-center mt-4">
-        <button
-          @click="fetchBookmarks(nextCursor)"
-          :disabled="isLoadingMore"
-          class="px-6 py-2 bg-bg-tertiary border border-border rounded-full hover:bg-border transition disabled:opacity-50"
-        >
-          <span v-if="isLoadingMore">Завантаження...</span>
-          <span v-else>Показати ще</span>
+      <div v-else-if="error" class="text-center py-10 text-red-500">
+        <p>{{ error }}</p>
+        <button @click="fetchBookmarks()" class="mt-4 px-4 py-2 bg-accent text-white rounded-lg">
+          Спробувати знову
         </button>
       </div>
+
+      <div
+        v-else-if="posts.length === 0"
+        class="text-center py-16 bg-bg-secondary rounded-2xl border border-border"
+      >
+        <div class="text-4xl mb-4 text-accent"><i class="fa-regular fa-bookmark"></i></div>
+        <h2 class="text-xl font-semibold mb-2">Немає збережених постів</h2>
+        <p class="text-text-secondary mb-6">Ви ще не додали жодного поста в закладки.</p>
+        <router-link
+          to="/"
+          class="px-6 py-2.5 bg-accent text-white rounded-lg hover:bg-accent-2 transition"
+        >
+          Перейти до стрічки
+        </router-link>
+      </div>
+
+      <div v-else>
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2 items-start">
+          <PostCard
+            v-for="(post, index) in posts"
+            :key="post._id || post.id"
+            :post="post"
+            @update:post="(updatedPost) => updatePost(updatedPost, index)"
+          />
+        </div>
+
+        <div v-if="nextCursor" class="flex justify-center mt-8">
+          <button
+            @click="fetchBookmarks(nextCursor)"
+            :disabled="isLoadingMore"
+            class="px-6 py-2 bg-bg-tertiary border border-border rounded-full hover:bg-border transition disabled:opacity-50"
+          >
+            <span v-if="isLoadingMore">Завантаження...</span>
+            <span v-else>Показати ще</span>
+          </button>
+        </div>
+      </div>
     </div>
-  </div>
+  </main>
 </template>

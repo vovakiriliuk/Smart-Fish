@@ -107,10 +107,7 @@ onUnmounted(() => {
 
       <n-drawer v-model:show="isActive" :width="280" placement="right">
         <n-drawer-content closable>
-          <n-menu
-            :options="burgerLinks"
-            @update:value="handleMenuSelect"
-          />
+          <n-menu :options="burgerLinks" @update:value="handleMenuSelect" />
         </n-drawer-content>
       </n-drawer>
     </div>

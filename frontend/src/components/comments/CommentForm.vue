@@ -1,21 +1,21 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, nextTick } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { NButton } from 'naive-ui';
-import { routes } from '../../routes/routes';
+import { ref, computed, onMounted, nextTick } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+import { NButton } from 'naive-ui'
+import { routes } from '../../routes/routes'
 
-const MAX_CHAR_COUNT = 1000;
+const MAX_CHAR_COUNT = 1000
 
 const props = withDefaults(
   defineProps<{
-    postId?: string;
-    parentId?: string | null;
-    initialText?: string;
-    placeholder?: string;
-    submitButtonText?: string;
-    showCancel?: boolean;
-    autoFocus?: boolean;
-    loading?: boolean;
+    postId?: string
+    parentId?: string | null
+    initialText?: string
+    placeholder?: string
+    submitButtonText?: string
+    showCancel?: boolean
+    autoFocus?: boolean
+    loading?: boolean
   }>(),
   {
     parentId: null,
@@ -26,93 +26,93 @@ const props = withDefaults(
     autoFocus: false,
     loading: false,
   }
-);
+)
 
 const emit = defineEmits<{
-  (e: 'submit', text: string): void;
-  (e: 'cancel'): void;
-}>();
+  (e: 'submit', text: string): void
+  (e: 'cancel'): void
+}>()
 
-const router = useRouter();
-const route = useRoute();
+const router = useRouter()
+const route = useRoute()
 
-const text = ref(props.initialText);
-const localLoading = ref(false);
-const errorMessage = ref<string | null>(null);
-const textareaRef = ref<HTMLTextAreaElement | null>(null);
+const text = ref(props.initialText)
+const localLoading = ref(false)
+const errorMessage = ref<string | null>(null)
+const textareaRef = ref<HTMLTextAreaElement | null>(null)
 
-const charCount = computed(() => text.value.length);
-const isOverLimit = computed(() => charCount.value > MAX_CHAR_COUNT);
-const isLoading = computed(() => props.loading || localLoading.value);
+const charCount = computed(() => text.value.length)
+const isOverLimit = computed(() => charCount.value > MAX_CHAR_COUNT)
+const isLoading = computed(() => props.loading || localLoading.value)
 
 const checkAuth = (): boolean => {
-  const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+  const token = localStorage.getItem('token') || sessionStorage.getItem('token')
   if (!token || token === 'null' || token === 'undefined') {
-    const loginPath = routes.LOGIN || '/login';
+    const loginPath = routes.LOGIN || '/login'
     router.push({
       path: loginPath,
       query: { redirect: route.fullPath },
-    });
-    return false;
+    })
+    return false
   }
-  return true;
-};
+  return true
+}
 
 const handleFocus = () => {
   if (!checkAuth()) {
-    textareaRef.value?.blur();
+    textareaRef.value?.blur()
   }
-};
+}
 
 const handleInput = () => {
   if (errorMessage.value) {
-    errorMessage.value = null;
+    errorMessage.value = null
   }
-};
+}
 
 const handleSubmit = async () => {
-  if (!checkAuth()) return;
+  if (!checkAuth()) return
 
-  const trimmed = text.value.trim();
+  const trimmed = text.value.trim()
 
   if (!trimmed) {
-    errorMessage.value = 'Коментар не може бути порожнім';
-    return;
+    errorMessage.value = 'Коментар не може бути порожнім'
+    return
   }
 
   if (trimmed.length > MAX_CHAR_COUNT) {
-    errorMessage.value = `Максимальна довжина ${MAX_CHAR_COUNT} символів`;
-    return;
+    errorMessage.value = `Максимальна довжина ${MAX_CHAR_COUNT} символів`
+    return
   }
 
-  errorMessage.value = null;
-  localLoading.value = true;
+  errorMessage.value = null
+  localLoading.value = true
 
   try {
-    emit('submit', trimmed);
+    emit('submit', trimmed)
     if (!props.initialText) {
-      text.value = '';
+      text.value = ''
     }
   } catch (err: any) {
-    errorMessage.value = err.response?.data?.message || 'Не вдалося надіслати коментар';
+    errorMessage.value = err.response?.data?.message || 'Не вдалося надіслати коментар'
   } finally {
-    localLoading.value = false;
+    localLoading.value = false
   }
-};
+}
 
 const handleCancel = () => {
-  text.value = props.initialText;
-  errorMessage.value = null;
-  emit('cancel');
-};
+  text.value = props.initialText
+  errorMessage.value = null
+  emit('cancel')
+}
 
 onMounted(() => {
   if (props.autoFocus) {
     nextTick(() => {
-      textareaRef.value?.focus();
-    });
+      textareaRef.value?.focus()
+    })
   }
-});
+})
 </script>
 
 <template>
@@ -123,7 +123,7 @@ onMounted(() => {
         errorMessage
           ? 'border-red-500/80 focus-within:border-red-500'
           : 'border-border focus-within:border-accent/80 focus-within:ring-1 focus-within:ring-accent/40',
-        isLoading ? 'opacity-60 pointer-events-none' : ''
+        isLoading ? 'opacity-60 pointer-events-none' : '',
       ]"
     >
       <div class="p-3.5">
@@ -140,7 +140,9 @@ onMounted(() => {
         ></textarea>
       </div>
 
-      <div class="flex items-center justify-between px-3.5 py-2.5 border-t border-border/50 bg-bg-secondary/40 rounded-b-xl gap-2">
+      <div
+        class="flex items-center justify-between px-3.5 py-2.5 border-t border-border/50 bg-bg-secondary/40 rounded-b-xl gap-2"
+      >
         <div class="flex items-center gap-2">
           <span
             class="text-xs font-mono font-medium"
@@ -149,7 +151,7 @@ onMounted(() => {
                 ? 'text-red-500 font-bold'
                 : charCount > 900
                   ? 'text-yellow-500'
-                  : 'text-text-muted'
+                  : 'text-text-muted',
             ]"
           >
             {{ charCount }} / {{ MAX_CHAR_COUNT }}

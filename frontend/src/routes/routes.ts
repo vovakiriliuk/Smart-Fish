@@ -9,7 +9,6 @@ export const routes = {
   SAVED_POSTS: '/saved',
   NOTIFICATIONS: '/notifications',
   TAG_FEED: '/tags/:tag',
-  NOTIFICATIONS: '/notifications',
   ADMIN: '/admin',
   ADMIN_USERS: '/admin/users',
 };
