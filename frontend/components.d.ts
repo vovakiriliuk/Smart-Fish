@@ -18,6 +18,7 @@ declare module 'vue' {
     EditProfileModal: typeof import('./src/components/profile/EditProfileModal.vue')['default']
     FeedFilterBar: typeof import('./src/components/feed/FeedFilterBar.vue')['default']
     FeedTabs: typeof import('./src/components/feed/FeedTabs.vue')['default']
+    FollowListModal: typeof import('./src/components/profile/FollowListModal.vue')['default']
     Footer: typeof import('./src/components/Footer.vue')['default']
     Header: typeof import('./src/components/Header.vue')['default']
     HelloWorld: typeof import('./src/components/HelloWorld.vue')['default']

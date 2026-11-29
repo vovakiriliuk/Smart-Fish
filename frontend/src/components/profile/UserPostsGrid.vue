@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { NSpin } from 'naive-ui'
 import type { Post } from '../../types/post'
 import { ProfileService } from '../../services/ProfileService'
@@ -27,6 +27,11 @@ const loadPosts = async (cursor?: string) => {
 }
 
 onMounted(() => loadPosts())
+watch(() => props.username, () => {
+  posts.value = []
+  nextCursor.value = null
+  loadPosts()
+})
 </script>
 
 <template>

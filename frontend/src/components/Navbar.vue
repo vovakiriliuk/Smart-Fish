@@ -4,10 +4,12 @@ import { NButton, NIcon, NDrawer, NDrawerContent, NMenu } from 'naive-ui'
 import { MenuOutline } from '@vicons/ionicons5'
 import { ref } from 'vue'
 import { menuOptions } from '../constants/menuOptions'
+import { useAuthStore } from '../stores/auth'
 
 const { width } = useWindowSize();
 
 const isActive = ref(false);
+const authStore = useAuthStore();
 
 const burgerLinks = menuOptions.slice(0, 4);
 
@@ -28,6 +30,12 @@ const handleMenuSelect = (key) => {
                     class="hover:text-text-accent transition-colors duration-400 cursor-pointer text-[16px]"
                 >
                     <router-link :to="option.key">{{ option.label }}</router-link>
+                </li>
+                <li
+                    v-if="authStore.user?.role === 'admin'"
+                    class="hover:text-text-accent transition-colors duration-400 cursor-pointer text-[16px]"
+                >
+                    <router-link to="/admin">Admin</router-link>
                 </li>
             </ul>
             <router-link to='/login' 

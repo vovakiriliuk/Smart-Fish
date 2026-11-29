@@ -91,9 +91,20 @@ router.beforeEach((to) => {
   }
 
   if (to.meta.requiresAdmin) {
+    const token = localStorage.getItem('token')
+    if (!token) return routes.LOGIN
+
     const user = useAuthStore().user as any
-    if (!localStorage.getItem('token')) return routes.LOGIN
-    if (user?.role !== 'admin') return routes.HOME
+    let role = user?.role
+    if (!role) {
+      try {
+        role = JSON.parse(atob(token.split('.')[1]))?.role
+      } catch {
+        role = undefined
+      }
+    }
+
+    if (role !== 'admin') return routes.HOME
   }
 
   return true

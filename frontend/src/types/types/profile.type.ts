@@ -6,16 +6,18 @@ export interface ProfileStats {
 }
 
 export interface UserProfile {
-  id: string;
+  id?: string;
+  _id?: string;
   username: string;
   displayName: string;
   bio?: string;
-  avatarUrl?: string;
-  coverUrl?: string;
-  experienceLevel?: 'Beginner' | 'Intermediate' | 'Professional' | 'Expert';
+  avatarUrl?: string | null;
+  coverUrl?: string | null;
+  experienceLevel?: 'Beginner' | 'Intermediate' | 'Professional' | 'Expert' | string;
   favoriteFishingType?: string;
   stats: ProfileStats;
   isOwner?: boolean;
+  isFollowing?: boolean;
 }
 
 export interface UpdateProfilePayload {
@@ -25,4 +27,13 @@ export interface UpdateProfilePayload {
   favoriteFishingType?: string;
   avatarUrl?: string;
   coverUrl?: string;
+}
+
+export interface FollowUser {
+  _id?: string;
+  id?: string;
+  username: string;
+  displayName?: string;
+  avatarUrl?: string | null;
+  bio?: string;
 }
