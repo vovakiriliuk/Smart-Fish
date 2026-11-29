@@ -73,12 +73,28 @@ export const router = createRouter({
       meta: { requiresAuth: true }
     },
     {
+      path: routes.SEARCH,
+      name: 'Search',
+      component: () => import('../pages/SearchPage.vue')
+    },
+    {
+      path: routes.NOTIFICATIONS,
+      name: 'Notifications',
+      component: () => import('../pages/NotificationsPage.vue'),
+      meta: { requiresAuth: true }
+    },
+    {
       path: routes.TAG_FEED,
       name: 'TagFeed',
       component: () => import('../pages/TagFeedPage.vue')
+    },
+    { path: routes.ADMIN, name: 'AdminDashboard', component: () => import('../pages/AdminDashboardPage.vue'), meta: { requiresAdmin: true } },
+    { path: routes.ADMIN_USERS, name: 'AdminUsers', component: () => import('../pages/AdminUsersPage.vue'), meta: { requiresAdmin: true } },
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'NotFound',
+      component: () => import('../pages/NotFoundPage.vue')
     }
-    ,{ path: routes.ADMIN, name: 'AdminDashboard', component: () => import('../pages/AdminDashboardPage.vue'), meta: { requiresAdmin: true } }
-    ,{ path: routes.ADMIN_USERS, name: 'AdminUsers', component: () => import('../pages/AdminUsersPage.vue'), meta: { requiresAdmin: true } }
   ]
 })
 
@@ -91,9 +107,20 @@ router.beforeEach((to) => {
   }
 
   if (to.meta.requiresAdmin) {
+    const token = localStorage.getItem('token')
+    if (!token) return routes.LOGIN
+
     const user = useAuthStore().user as any
-    if (!localStorage.getItem('token')) return routes.LOGIN
-    if (user?.role !== 'admin') return routes.HOME
+    let role = user?.role
+    if (!role) {
+      try {
+        role = JSON.parse(atob(token.split('.')[1]))?.role
+      } catch {
+        role = undefined
+      }
+    }
+
+    if (role !== 'admin') return routes.HOME
   }
 
   return true
