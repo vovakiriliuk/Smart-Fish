@@ -32,6 +32,8 @@ import { JwtPayload } from 'src/auth/interfaces/jwt-payload.interface';
 import { UsersService } from 'src/users/users.service';
 import { UserRole } from 'src/users/schemas/user.schema';
 import { AUTHOR_POPULATE } from 'src/common/const/common.const';
+import { NotificationsService } from 'src/notifications/notifications.service';
+import { NotificationType } from 'src/notifications/schemas/notification.schema';
 
 @Injectable()
 export class CommentsService {
@@ -47,6 +49,7 @@ export class CommentsService {
     private readonly configService: ConfigService,
     @Inject(forwardRef(() => UsersService))
     private readonly usersService: UsersService,
+    private readonly notifications: NotificationsService,
   ) {
     this.commentsCacheTtl = this.configService.get<number>(
       'COMMENTS_CACHE_TTL',
@@ -114,6 +117,13 @@ export class CommentsService {
     ]);
 
     const comment = savedComment.toObject();
+
+    const postAuthor = await this.postModel.findById(postId).select('author').lean().exec();
+    if (postAuthor) await this.notifications.create({ recipient: postAuthor.author, sender: userId, type: NotificationType.COMMENT, post: postId, comment: savedComment._id, message: createCommentDto.parentId ? 'На ваш коментар відповіли' : 'Ваш пост прокоментували' });
+    if (createCommentDto.parentId) {
+      const parent = await this.commentModel.findById(createCommentDto.parentId).select('author').lean().exec();
+      if (parent) await this.notifications.create({ recipient: parent.author, sender: userId, type: NotificationType.COMMENT, post: postId, comment: savedComment._id, message: 'На ваш коментар відповіли' });
+    }
 
     return { ...comment, likedByMe: false, replies: [] };
   }

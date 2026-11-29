@@ -12,6 +12,7 @@ import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { UsersService } from '../users/users.service';
 import { SanitizedUserDto } from 'src/users/dto/sanitized-user.dto';
+import { Resend } from 'resend';
 
 @Injectable()
 export class AuthService {
@@ -21,8 +22,8 @@ export class AuthService {
     private readonly configService: ConfigService,
   ) {}
 
-  private async generateTokens(userId: string, email: string) {
-    const payload = { sub: userId, email };
+  private async generateTokens(userId: string, email: string, role: 'user' | 'admin') {
+    const payload = { sub: userId, email, role };
 
     const [accessToken, refreshToken] = await Promise.all([
       this.jwtService.signAsync(payload),
@@ -62,13 +63,25 @@ export class AuthService {
       passwordHash,
       displayName,
     });
+    void this.sendWelcomeEmail(newUser.email, newUser.displayName);
 
     const { accessToken, refreshToken } = await this.generateTokens(
       newUser._id.toString(),
       newUser.email,
+      newUser.role,
     );
 
     return { accessToken, refreshToken, user: this.sanitizeUser(newUser) };
+  }
+
+  private async sendWelcomeEmail(email: string, displayName: string) {
+    const apiKey = this.configService.get<string>('RESEND_API_KEY');
+    const from = this.configService.get<string>('RESEND_FROM_EMAIL');
+    if (!apiKey || !from) return;
+    try {
+      const resend = new Resend(apiKey);
+      await resend.emails.send({ from, to: [email], subject: 'Ласкаво просимо до SmartFish', html: `<p>Вітаємо, ${displayName}!</p>` });
+    } catch { /* registration must not fail because email is unavailable */ }
   }
 
   async login(loginDto: LoginDto) {
@@ -92,6 +105,7 @@ export class AuthService {
     const { accessToken, refreshToken } = await this.generateTokens(
       user._id.toString(),
       user.email,
+      user.role,
     );
 
     return { accessToken, refreshToken, user: this.sanitizeUser(user) };
@@ -127,7 +141,7 @@ export class AuthService {
         throw new UnauthorizedException('Access denied');
       }
 
-      return this.generateTokens(user._id.toString(), user.email);
+      return this.generateTokens(user._id.toString(), user.email, user.role);
     } catch (error) {
       if (error instanceof ForbiddenException) {
         throw error;
