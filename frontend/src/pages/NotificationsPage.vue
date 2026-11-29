@@ -2,7 +2,8 @@
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { NButton, NSpin } from 'naive-ui'
-import { NotificationService, type AppNotification } from '../services/NotificationService'
+import { NotificationService } from '../services/NotificationService'
+import type { AppNotification } from '../types/types/notification.type'
 
 const router = useRouter()
 const items = ref<AppNotification[]>([])
