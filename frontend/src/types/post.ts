@@ -1,10 +1,9 @@
 export interface PostAuthor {
   id?: string | number
   _id?: string
-  name?: string
   username?: string
   displayName?: string
-  avatar?: string
+  avatarUrl?: string | null
 }
 
 export interface Post {
@@ -30,8 +29,8 @@ export interface Post {
   text?: string
   catchDetails?: {
     species?: string
-    weight?: number
-    length?: number
+    weight?: number | string
+    length?: number | string
     method?: string
     bait?: string
   }

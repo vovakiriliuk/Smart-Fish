@@ -1,14 +1,15 @@
-<script setup>
-import Navbar from './Navbar.vue';
+<script setup lang="ts">
+import Navbar from './Navbar.vue'
 </script>
 
 <template>
-    <header class="bg-bg-secondary opacity-60 h-[100px] flex items-center justify-between">
-       <router-link to="/" class="flex items-center gap-2">
-            <img class="rounded-[50%] h-20 w-20" src="../assets/logo-fish.jpg" alt="Logo" />
-            <p class="text-text-accent text-2xl"><font color="#22c55e">Smart</font>Fish</p>
-       </router-link>
-
-       <Navbar class="pr-10"/>
-    </header>
+  <header class="border-b border-border/80 bg-bg-primary/90 shadow-lg shadow-black/10 backdrop-blur-xl">
+    <div class="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <router-link to="/" class="flex shrink-0 items-center gap-2.5" aria-label="SmartFish — на головну">
+        <img class="h-10 w-10 rounded-full object-cover ring-1 ring-accent/40 sm:h-11 sm:w-11" src="../assets/logo-fish.jpg" alt="SmartFish" />
+        <span class="text-xl font-bold tracking-tight sm:text-2xl"><span class="text-green-500">Smart</span><span class="text-text-primary">Fish</span></span>
+      </router-link>
+      <Navbar />
+    </div>
+  </header>
 </template>
