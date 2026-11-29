@@ -118,11 +118,37 @@ export class CommentsService {
 
     const comment = savedComment.toObject();
 
-    const postAuthor = await this.postModel.findById(postId).select('author').lean().exec();
-    if (postAuthor) await this.notifications.create({ recipient: postAuthor.author, sender: userId, type: NotificationType.COMMENT, post: postId, comment: savedComment._id, message: createCommentDto.parentId ? 'На ваш коментар відповіли' : 'Ваш пост прокоментували' });
+    const postAuthor = await this.postModel
+      .findById(postId)
+      .select('author')
+      .lean()
+      .exec();
+    if (postAuthor)
+      await this.notifications.create({
+        recipient: postAuthor.author,
+        sender: userId,
+        type: NotificationType.COMMENT,
+        post: postId,
+        comment: savedComment._id,
+        message: createCommentDto.parentId
+          ? 'На ваш коментар відповіли'
+          : 'Ваш пост прокоментували',
+      });
     if (createCommentDto.parentId) {
-      const parent = await this.commentModel.findById(createCommentDto.parentId).select('author').lean().exec();
-      if (parent) await this.notifications.create({ recipient: parent.author, sender: userId, type: NotificationType.COMMENT, post: postId, comment: savedComment._id, message: 'На ваш коментар відповіли' });
+      const parent = await this.commentModel
+        .findById(createCommentDto.parentId)
+        .select('author')
+        .lean()
+        .exec();
+      if (parent)
+        await this.notifications.create({
+          recipient: parent.author,
+          sender: userId,
+          type: NotificationType.COMMENT,
+          post: postId,
+          comment: savedComment._id,
+          message: 'На ваш коментар відповіли',
+        });
     }
 
     return { ...comment, likedByMe: false, replies: [] };

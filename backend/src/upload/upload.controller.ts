@@ -15,8 +15,10 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import * as multer from 'multer';
 import type { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 import { MAX_IMAGE_SIZE, MAX_IMAGES_COUNT } from './constants/upload.constants';
+import { Throttle } from '@nestjs/throttler';
 
 @UseGuards(AuthGuard('jwt'))
+@Throttle({ default: { limit: 10, ttl: 60_000 } })
 @Controller('upload')
 export class UploadController {
   constructor(private readonly uploadService: UploadService) {}

@@ -31,8 +31,19 @@ export class LikeService {
       { _id: postId },
       { $inc: { likesCount: 1 } },
     );
-    const post = await this.postModel.findById(postId).select('author').lean().exec();
-    if (post) await this.notifications.create({ recipient: post.author, sender: userId, type: NotificationType.LIKE, post: postId, message: 'Ваш пост вподобали' });
+    const post = await this.postModel
+      .findById(postId)
+      .select('author')
+      .lean()
+      .exec();
+    if (post)
+      await this.notifications.create({
+        recipient: post.author,
+        sender: userId,
+        type: NotificationType.LIKE,
+        post: postId,
+        message: 'Ваш пост вподобали',
+      });
     return like;
   }
 
