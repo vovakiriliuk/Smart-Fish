@@ -21,11 +21,15 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 @Roles(UserRole.ADMIN)
 export class AdminController {
   constructor(private readonly adminService: AdminService) {}
-  @Get('stats') async stats(@CurrentUser() user: JwtPayload) {
+
+  @Get('stats')
+  async stats(@CurrentUser() user: JwtPayload) {
     await this.adminService.assertAdmin(user.sub);
     return this.adminService.getStats();
   }
-  @Get('users') async users(
+
+  @Get('users')
+  async users(
     @CurrentUser() user: JwtPayload,
     @Query('q') q?: string,
     @Query('search') search?: string,
@@ -43,7 +47,9 @@ export class AdminController {
       limit,
     });
   }
-  @Patch('users/:id/ban') async ban(
+
+  @Patch('users/:id/ban')
+  async ban(
     @CurrentUser() user: JwtPayload,
     @Param('id') id: string,
     @Body('banned') banned = true,
@@ -51,10 +57,9 @@ export class AdminController {
     await this.adminService.assertAdmin(user.sub);
     return this.adminService.setBan(id, Boolean(banned), user.sub);
   }
-  @Delete('users/:id') async remove(
-    @CurrentUser() user: JwtPayload,
-    @Param('id') id: string,
-  ) {
+
+  @Delete('users/:id')
+  async remove(@CurrentUser() user: JwtPayload, @Param('id') id: string) {
     await this.adminService.assertAdmin(user.sub);
     return this.adminService.deleteUser(id, user.sub);
   }

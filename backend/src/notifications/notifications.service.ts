@@ -18,6 +18,7 @@ export class NotificationsService {
     @InjectModel(User.name) private readonly users: Model<UserDocument>,
     private readonly config: ConfigService,
   ) {}
+
   async create(input: {
     recipient: string | Types.ObjectId;
     sender: string | Types.ObjectId;
@@ -31,12 +32,14 @@ export class NotificationsService {
     void this.sendEmail(notification);
     return notification;
   }
+
   async list(recipient: string, cursor?: string, limit = 20) {
     const query: Record<string, unknown> = {
       recipient: new Types.ObjectId(recipient),
     };
-    if (cursor && Types.ObjectId.isValid(cursor))
+    if (cursor && Types.ObjectId.isValid(cursor)) {
       query._id = { $lt: new Types.ObjectId(cursor) };
+    }
     const rows = await this.model
       .find(query)
       .sort({ _id: -1 })
@@ -56,21 +59,25 @@ export class NotificationsService {
       },
     };
   }
+
   unreadCount(recipient: string) {
     return this.model.countDocuments({ recipient, isRead: false }).exec();
   }
+
   markRead(id: string, recipient: string) {
     return this.model
       .findOneAndUpdate({ _id: id, recipient }, { isRead: true }, { new: true })
       .lean()
       .exec();
   }
+
   async markAllRead(recipient: string) {
     const result = await this.model
       .updateMany({ recipient, isRead: false }, { isRead: true })
       .exec();
     return { updated: result.modifiedCount };
   }
+
   private async sendEmail(notification: NotificationDocument) {
     const apiKey = this.config.get<string>('RESEND_API_KEY');
     const from = this.config.get<string>('RESEND_FROM_EMAIL');

@@ -19,7 +19,9 @@ import { UserRole } from '../users/schemas/user.schema';
 @Roles(UserRole.ADMIN)
 export class AdminUsersController {
   constructor(private readonly adminService: AdminService) {}
-  @Patch(':id/ban') async ban(
+
+  @Patch(':id/ban')
+  async ban(
     @CurrentUser() user: JwtPayload,
     @Param('id') id: string,
     @Body('banned') banned?: boolean,
@@ -27,10 +29,9 @@ export class AdminUsersController {
     await this.adminService.assertAdmin(user.sub);
     return this.adminService.setBan(id, banned, user.sub);
   }
-  @Delete(':id') async remove(
-    @CurrentUser() user: JwtPayload,
-    @Param('id') id: string,
-  ) {
+
+  @Delete(':id')
+  async remove(@CurrentUser() user: JwtPayload, @Param('id') id: string) {
     await this.adminService.assertAdmin(user.sub);
     return this.adminService.deleteUser(id, user.sub);
   }
