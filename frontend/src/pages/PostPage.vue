@@ -10,6 +10,7 @@ import BookmarkButton from '../components/BookmarkButton.vue'
 import CommentForm from '../components/comments/CommentForm.vue'
 import CommentTree from '../components/comments/CommentTree.vue'
 import { COMMENTS_CONTEXT_KEY } from '../types/comment'
+import { getTagSlug, formatTagLabel } from '../utils/tag'
 
 const route = useRoute()
 const router = useRouter()
@@ -203,10 +204,13 @@ const handleRootCommentSubmit = async (text: string) => {
         </div>
 
         <div v-if="post.tags && post.tags.length > 0" class="flex flex-wrap gap-2 mb-6">
-          <router-link v-for="tag in post.tags" :key="tag"
-            :to="`/tags/${encodeURIComponent(tag.replace(/^#/, '').trim().toLowerCase())}`"
-            class="text-blue-400 hover:text-blue-300 hover:underline cursor-pointer transition">
-            #{{ tag.replace(/^#/, '').trim() }}
+          <router-link
+            v-for="tag in post.tags"
+            :key="tag"
+            :to="`/tags/${getTagSlug(tag)}`"
+            class="text-blue-400 hover:text-blue-300 hover:underline cursor-pointer transition"
+          >
+            #{{ formatTagLabel(tag) }}
           </router-link>
         </div>
 

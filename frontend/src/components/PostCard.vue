@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import type { Post } from '../types/post'
 import { AxiosService } from '../services/AxiosService'
 import BookmarkButton from './BookmarkButton.vue'
-import { getTagSlug, formatTagLabel } from '../utils/tag.ts'
+import { getTagSlug, formatTagLabel } from '../utils/tag'
 
 const props = defineProps<{ post: Post }>()
 const emit = defineEmits<{

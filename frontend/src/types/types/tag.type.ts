@@ -6,7 +6,13 @@ export interface PopularTag {
 }
 
 export interface TagFeedResponse {
-  posts: Post[];
-  totalCount: number;
-  nextCursor: string | null;
+  posts?: Post[];
+  data?: Post[];
+  totalCount?: number;
+  nextCursor?: string | null;
+  meta?: {
+    limit?: number;
+    nextCursor?: string | null;
+    totalCount?: number;
+  };
 }

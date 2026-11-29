@@ -75,6 +75,12 @@ export const router = createRouter({
       path: routes.TAG_FEED,
       name: 'TagFeed',
       component: () => import('../pages/TagFeedPage.vue')
+    },
+    {
+      path: routes.NOTIFICATIONS,
+      name: 'Notifications',
+      component: () => import('../pages/NotificationsPage.vue'),
+      meta: { requiresAuth: true }
     }
   ]
 })

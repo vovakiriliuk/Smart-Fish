@@ -24,9 +24,13 @@ const fetchInitial = async () => {
 
   try {
     const { data } = await TagService.getPostsByTag(tag.value);
-    posts.value = data.posts;
-    totalCount.value = data.totalCount;
-    nextCursor.value = data.nextCursor;
+    const fetchedPosts = data.posts ?? data.data ?? [];
+    posts.value = fetchedPosts;
+    totalCount.value =
+      data.totalCount ??
+      data.meta?.totalCount ??
+      fetchedPosts.length;
+    nextCursor.value = data.nextCursor ?? data.meta?.nextCursor ?? null;
   } catch {
     error.value = 'Не вдалося завантажити публікації за тегом';
   } finally {
@@ -40,9 +44,16 @@ const fetchMore = async () => {
 
   try {
     const { data } = await TagService.getPostsByTag(tag.value, nextCursor.value);
-    posts.value.push(...data.posts);
-    totalCount.value = data.totalCount;
-    nextCursor.value = data.nextCursor;
+    const fetchedPosts = data.posts ?? data.data ?? [];
+    posts.value.push(...fetchedPosts);
+    if (data.totalCount !== undefined) {
+      totalCount.value = data.totalCount;
+    } else if (data.meta?.totalCount !== undefined) {
+      totalCount.value = data.meta.totalCount;
+    } else {
+      totalCount.value = posts.value.length;
+    }
+    nextCursor.value = data.nextCursor ?? data.meta?.nextCursor ?? null;
   } finally {
     loadingMore.value = false;
   }
@@ -96,8 +107,8 @@ onUnmounted(() => {
       <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <router-link
           v-for="post in posts"
-          :key="post.id"
-          :to="`/post/${post.id}`"
+          :key="post._id || post.id"
+          :to="'/post/' + (post._id || post.id)"
           class="rounded-2xl border border-border bg-bg-secondary p-4 transition hover:border-accent/60"
         >
           <div class="mb-3 h-40 overflow-hidden rounded-xl bg-bg-tertiary flex items-center justify-center text-text-muted">
