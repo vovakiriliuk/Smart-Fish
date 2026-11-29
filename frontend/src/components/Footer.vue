@@ -1,19 +1,21 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { routes } from '../routes/routes';
+import { useAuthStore } from '../stores/auth';
 
 const currentYear = computed(() => new Date().getFullYear());
+const authStore = useAuthStore();
 
-const quickLinks = [
+const quickLinks = computed(() => [
   { label: 'Головна стрічка', path: routes.HOME || '/' },
   { label: 'Додати улов', path: routes.CREATE_POST || '/post/create' },
   { label: 'Збережені пости', path: routes.SAVED_POSTS || '/saved' },
-  { label: 'Мій профіль', path: '/profile' },
-];
+  { label: 'Мій профіль', path: authStore.user?.username ? `/profile/${encodeURIComponent(authStore.user.username)}` : routes.LOGIN },
+]);
 
 const infoLinks = [
-  { label: 'Про проект', path: '/about' },
-  { label: 'Контакти', path: '/contact' },
+  { label: 'Пошук', path: routes.SEARCH },
+  { label: 'Сповіщення', path: routes.NOTIFICATIONS },
   { label: 'Правила спільноти', path: '/terms' },
   { label: 'Конфіденційність', path: '/privacy' },
 ];

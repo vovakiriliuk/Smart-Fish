@@ -21,7 +21,6 @@ declare module 'vue' {
     FollowListModal: typeof import('./src/components/profile/FollowListModal.vue')['default']
     Footer: typeof import('./src/components/Footer.vue')['default']
     Header: typeof import('./src/components/Header.vue')['default']
-    HelloWorld: typeof import('./src/components/HelloWorld.vue')['default']
     ImageCarousel: typeof import('./src/components/ImageCarousel.vue')['default']
     LikeButton: typeof import('./src/components/LikeButton.vue')['default']
     Navbar: typeof import('./src/components/Navbar.vue')['default']
