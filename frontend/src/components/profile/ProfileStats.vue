@@ -1,9 +1,15 @@
 <script setup lang="ts">
+import { ref } from 'vue';
 import type { ProfileStats } from '../../types/types/profile.type';
+import FollowListModal from './FollowListModal.vue';
 
-defineProps<{
+const props = defineProps<{
   stats: ProfileStats;
+  username: string;
 }>();
+
+const showFollowers = ref(false);
+const showFollowing = ref(false);
 </script>
 
 <template>
@@ -13,19 +19,30 @@ defineProps<{
       <span class="text-xs text-text-secondary">Постів</span>
     </div>
 
-    <div class="flex flex-col items-center border-l border-border/60">
+    <button
+      type="button"
+      class="flex flex-col items-center border-l border-border/60 cursor-pointer hover:opacity-70 transition"
+      @click="showFollowers = true"
+    >
       <span class="text-2xl font-bold text-text-primary sm:text-3xl">{{ stats.followersCount }}</span>
       <span class="text-xs text-text-secondary">Читачів</span>
-    </div>
+    </button>
 
-    <div class="flex flex-col items-center border-l border-border/60">
+    <button
+      type="button"
+      class="flex flex-col items-center border-l border-border/60 cursor-pointer hover:opacity-70 transition"
+      @click="showFollowing = true"
+    >
       <span class="text-2xl font-bold text-text-primary sm:text-3xl">{{ stats.followingCount }}</span>
       <span class="text-xs text-text-secondary">Підписок</span>
-    </div>
+    </button>
 
     <div class="flex flex-col items-center border-l border-border/60">
       <span class="text-2xl font-bold text-accent sm:text-3xl">{{ stats.totalLikes }}</span>
       <span class="text-xs text-text-secondary">Вподобань</span>
     </div>
   </div>
+
+  <FollowListModal v-model:show="showFollowers" :username="username" mode="followers" />
+  <FollowListModal v-model:show="showFollowing" :username="username" mode="following" />
 </template>

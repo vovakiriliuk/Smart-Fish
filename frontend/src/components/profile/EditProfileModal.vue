@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, reactive } from 'vue';
+import { ref, reactive, watch } from 'vue';
 import { NModal, NForm, NFormItem, NInput, NSelect, NButton, useMessage } from 'naive-ui';
 import type { UserProfile, UpdateProfilePayload } from '../../types/types/profile.type';
 import { ProfileService } from '../../services/ProfileService';
@@ -25,9 +25,14 @@ const formData = reactive<UpdateProfilePayload>({
   favoriteFishingType: props.profile.favoriteFishingType || '',
 });
 
-const handleClose = () => {
-  emit('update:show', false);
-};
+watch(() => props.profile, (p) => {
+  formData.displayName = p.displayName;
+  formData.bio = p.bio || '';
+  formData.experienceLevel = p.experienceLevel || 'Beginner';
+  formData.favoriteFishingType = p.favoriteFishingType || '';
+});
+
+const handleClose = () => emit('update:show', false);
 
 const handleSave = async () => {
   try {
@@ -52,7 +57,7 @@ const handleSave = async () => {
       </n-form-item>
 
       <n-form-item label="Про себе (Bio)">
-        <n-input v-model:value="formData.bio" type="textarea" placeholder="Короткий опис..." rows="3" />
+        <n-input v-model:value="formData.bio" type="textarea" placeholder="Короткий опис..." :rows="3" />
       </n-form-item>
 
       <n-form-item label="Рівень досвіду">

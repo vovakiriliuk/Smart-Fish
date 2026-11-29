@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue';
+import { ref, watch, computed } from 'vue';
 import { useRoute } from 'vue-router';
+import { useAuthStore } from '../stores/auth';
 import { NSpin, NResult, NButton } from 'naive-ui';
 import type { UserProfile } from '../types/types/profile.type';
 import { ProfileService } from '../services/ProfileService';
@@ -10,10 +11,17 @@ import UserPostsGrid from '../components/profile/UserPostsGrid.vue';
 import EditProfileModal from '../components/profile/EditProfileModal.vue';
 
 const route = useRoute();
+const authStore = useAuthStore();
+
 const profile = ref<UserProfile | null>(null);
 const loading = ref(true);
 const notFound = ref(false);
 const showEditModal = ref(false);
+
+const isOwner = computed(() => {
+  if (!authStore.user || !profile.value) return false;
+  return authStore.user.username === profile.value.username;
+});
 
 const fetchProfile = async () => {
   const username = route.params.username as string;
@@ -24,7 +32,12 @@ const fetchProfile = async () => {
 
   try {
     const response = await ProfileService.getByUsername(username);
-    profile.value = response.data;
+    const profileData = response.data as any;
+    profile.value = {
+      ...profileData,
+      stats: { postsCount: 0, followersCount: 0, followingCount: 0, totalLikes: 0 },
+    };
+
     const statsResponse = await ProfileService.getStats(username);
     const stats = statsResponse.data as any;
     profile.value.stats = {
@@ -40,11 +53,19 @@ const fetchProfile = async () => {
   }
 };
 
-onMounted(fetchProfile);
-watch(() => route.params.username, fetchProfile);
+watch(() => route.params.username, fetchProfile, { immediate: true });
 
 const handleProfileUpdated = (updatedProfile: UserProfile) => {
-  profile.value = updatedProfile;
+  profile.value = { ...profile.value, ...updatedProfile } as UserProfile;
+};
+
+const handleFollowChanged = (payload: { isFollowing: boolean; delta: number }) => {
+  if (!profile.value) return;
+  profile.value.isFollowing = payload.isFollowing;
+  profile.value.stats = {
+    ...profile.value.stats,
+    followersCount: profile.value.stats.followersCount + payload.delta,
+  };
 };
 </script>
 
@@ -68,16 +89,20 @@ const handleProfileUpdated = (updatedProfile: UserProfile) => {
       <template v-else>
         <ProfileHeader
           :profile="profile"
-          :is-owner="!!profile.isOwner"
+          :is-owner="isOwner"
           @edit="showEditModal = true"
+          @follow-changed="handleFollowChanged"
         />
 
-        <ProfileStats :stats="profile.stats" />
+        <ProfileStats
+          :stats="profile.stats"
+          :username="profile.username"
+        />
 
         <UserPostsGrid :username="profile.username" />
 
         <EditProfileModal
-          v-if="profile.isOwner"
+          v-if="isOwner"
           v-model:show="showEditModal"
           :profile="profile"
           @updated="handleProfileUpdated"

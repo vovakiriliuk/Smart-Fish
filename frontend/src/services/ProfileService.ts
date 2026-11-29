@@ -11,20 +11,42 @@ export const ProfileService = {
   },
 
   getPosts(username: string, cursor?: string) {
-    return AxiosService.get(`/users/${username}/posts`, { params: { limit: 20, cursor } });
+    return AxiosService.get(`/users/${username}/posts`, { params: { limit: 20, ...(cursor ? { cursor } : {}) } });
   },
 
   updateProfile(data: UpdateProfilePayload) {
     return AxiosService.patch<UserProfile>('/users/me', data);
   },
 
-  uploadMedia(file: File) {
+  uploadAvatar(file: File) {
     const formData = new FormData();
     formData.append('file', file);
-    return AxiosService.post<{ url: string }[]>('/upload/images', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
+    return AxiosService.patch<{ avatarUrl: string }>('/users/me/avatar', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
     });
+  },
+
+  uploadCover(file: File) {
+    const formData = new FormData();
+    formData.append('file', file);
+    return AxiosService.patch<{ coverUrl: string }>('/users/me/cover', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+  },
+
+  follow(username: string) {
+    return AxiosService.post(`/users/${username}/follow`);
+  },
+
+  unfollow(username: string) {
+    return AxiosService.delete(`/users/${username}/follow`);
+  },
+
+  getFollowers(username: string, cursor?: string) {
+    return AxiosService.get(`/users/${username}/followers`, { params: { limit: 20, ...(cursor ? { cursor } : {}) } });
+  },
+
+  getFollowing(username: string, cursor?: string) {
+    return AxiosService.get(`/users/${username}/following`, { params: { limit: 20, ...(cursor ? { cursor } : {}) } });
   },
 };
