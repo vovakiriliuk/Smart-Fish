@@ -11,6 +11,13 @@ import { CreateUserData } from './interfaces/created-user-data.interface';
 import * as bcrypt from 'bcrypt';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { FollowsService } from 'src/follows/follows.service';
+import { escapeRegex } from 'src/posts/utils/posts.utils';
+import { DEFAULT_PAGINATION_LIMIT } from 'src/common/const/common.const';
+import {
+  DEFAULT_SEARCH_PAGE,
+  MIN_SEARCH_QUERY_LENGTH,
+} from 'src/search/constants/search.constants';
+import { PaginatedSearchResult } from 'src/search/interfaces/search-result.interface';
 
 const SENSITIVE_FIELDS = '-passwordHash -hashedRefreshToken -email';
 
@@ -222,5 +229,89 @@ export class UsersService {
     }
 
     return { ...userObj, isFollowing };
+  }
+
+  async searchUsers(
+    q: string,
+    page = DEFAULT_SEARCH_PAGE,
+    limit = DEFAULT_PAGINATION_LIMIT,
+    currentUserId?: string,
+  ): Promise<PaginatedSearchResult<Record<string, unknown>>> {
+    const trimmed = q.trim().replace(/^@+/, '').trim();
+    if (trimmed.length < MIN_SEARCH_QUERY_LENGTH) {
+      return {
+        data: [],
+        meta: { total: 0, page, limit, totalPages: 0, hasMore: false },
+      };
+    }
+
+    const skip = (page - 1) * limit;
+    const textFilter = {
+      isActive: true,
+      $text: { $search: trimmed },
+    };
+
+    let [users, total] = await Promise.all([
+      this.userModel
+        .find(textFilter, { score: { $meta: 'textScore' } })
+        .select(PUBLIC_FIELDS)
+        .sort({ score: { $meta: 'textScore' }, followersCount: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean()
+        .exec(),
+      this.userModel.countDocuments(textFilter).exec(),
+    ]);
+
+    if (total === 0) {
+      const regex = new RegExp(escapeRegex(trimmed), 'i');
+      const regexFilter = {
+        isActive: true,
+        $or: [{ username: regex }, { displayName: regex }],
+      };
+
+      [users, total] = await Promise.all([
+        this.userModel
+          .find(regexFilter)
+          .select(PUBLIC_FIELDS)
+          .sort({ followersCount: -1, username: 1 })
+          .skip(skip)
+          .limit(limit)
+          .lean()
+          .exec(),
+        this.userModel.countDocuments(regexFilter).exec(),
+      ]);
+    }
+
+    let followingSet = new Set<string>();
+    if (currentUserId && users.length > 0) {
+      const followingIds =
+        await this.followsService.getFollowingIds(currentUserId);
+      followingSet = new Set(followingIds.map((id) => id.toString()));
+    }
+
+    const data = users.map((u) => {
+      const userObj = { ...(u as unknown as Record<string, unknown>) };
+      delete userObj.score;
+      return {
+        ...userObj,
+        ...(currentUserId
+          ? { isFollowing: followingSet.has(String(u._id)) }
+          : {}),
+      };
+    });
+
+    const totalPages = total > 0 ? Math.ceil(total / limit) : 0;
+
+    return {
+      data,
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages,
+        hasMore: page < totalPages,
+      },
+    };
   }
 }

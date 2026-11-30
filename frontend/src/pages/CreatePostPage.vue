@@ -16,11 +16,17 @@ import {
 } from 'naive-ui'
 import { createPostSchema } from '../types/schemas/post.schema'
 import { PostService } from '../services/PostService'
+import type { CreatePostPayload } from '../types/post'
+import type { MapCoordinates } from '../types/interfaces/geocoding.interface'
+import { MAX_LOCATION_NAME_LENGTH } from '../constants/map.constants'
 import TagAutocompleteInput from '../components/tags/TagAutocompleteInput.vue'
+import MapPicker from '../components/MapPicker.vue'
 
 const router = useRouter()
 const message = useMessage()
 const loading = ref(false)
+const isLocationNameManual = ref(false)
+const suggestedLocationName = ref('')
 
 const formData = reactive({
   title: '',
@@ -32,6 +38,8 @@ const formData = reactive({
   method: '',
   bait: '',
   locationName: '',
+  lat: null as number | null,
+  lng: null as number | null,
   isLocationHidden: false,
   tags: [] as string[],
 })
@@ -46,10 +54,40 @@ const handleCustomUpload = async ({ file, onFinish, onError }: any) => {
     formData.images.push(uploadedUrl)
     file.url = uploadedUrl
     onFinish()
-  } catch (err) {
+  } catch {
     message.error('Не вдалося завантажити зображення')
     onError()
   }
+}
+
+const handleLocationNameInput = (value: string) => {
+  formData.locationName = value
+  isLocationNameManual.value = value.trim().length > 0
+}
+
+const handleLocationSet = (location: MapCoordinates) => {
+  formData.lat = location.lat
+  formData.lng = location.lng
+
+  if (location.lat === null || location.lng === null) {
+    suggestedLocationName.value = ''
+    if (!isLocationNameManual.value) {
+      formData.locationName = ''
+    }
+  }
+}
+
+const handleResolvedLocationName = (name: string) => {
+  suggestedLocationName.value = name
+  if (!isLocationNameManual.value) {
+    formData.locationName = name
+  }
+}
+
+const applySuggestedLocationName = () => {
+  if (!suggestedLocationName.value) return
+  formData.locationName = suggestedLocationName.value
+  isLocationNameManual.value = false
 }
 
 const handleRemoveImage = (data: { file: UploadFileInfo }) => {
@@ -72,29 +110,47 @@ const handleSubmit = async () => {
     return
   }
 
-  const backendPayload = {
+  const backendPayload: CreatePostPayload = {
     text:
       validationResult.data.title +
       (validationResult.data.content ? '\n\n' + validationResult.data.content : ''),
     images: validationResult.data.images,
     tags: validationResult.data.tags,
-  } as any
+  }
 
   if (
     validationResult.data.fishType ||
-    validationResult.data.weight ||
-    validationResult.data.length ||
+    validationResult.data.weight != null ||
+    validationResult.data.length != null ||
     validationResult.data.method ||
     validationResult.data.bait
   ) {
     backendPayload.catchDetails = {
       species: validationResult.data.fishType || undefined,
-      weight: validationResult.data.weight || undefined,
-      length: validationResult.data.length || undefined,
+      weight: validationResult.data.weight ?? undefined,
+      length: validationResult.data.length ?? undefined,
       method: validationResult.data.method || undefined,
       bait: validationResult.data.bait || undefined,
     }
   }
+
+  const trimmedLocationName = validationResult.data.locationName?.trim()
+  const hasCoordinates =
+    validationResult.data.lat != null && validationResult.data.lng != null
+
+  if (
+    trimmedLocationName ||
+    hasCoordinates ||
+    validationResult.data.isLocationHidden
+  ) {
+    backendPayload.location = {
+      name: trimmedLocationName || undefined,
+      lat: hasCoordinates ? validationResult.data.lat! : undefined,
+      lng: hasCoordinates ? validationResult.data.lng! : undefined,
+      isHidden: validationResult.data.isLocationHidden,
+    }
+  }
+
   try {
     loading.value = true
     await PostService.createPost(backendPayload)
@@ -200,12 +256,47 @@ const handleSubmit = async () => {
         </n-collapse>
 
         <div class="rounded-2xl border border-border bg-bg-secondary p-4 space-y-4">
-          <n-form-item label="Локація">
-            <n-input
-              v-model:value="formData.locationName"
-              placeholder="Вкажіть назву водойми або району"
-            />
-          </n-form-item>
+          <div class="space-y-2">
+            <n-form-item
+              label="Локація"
+              :show-feedback="Boolean(errors.locationName)"
+              :validation-status="errors.locationName ? 'error' : undefined"
+              :feedback="errors.locationName"
+            >
+              <n-input
+                :value="formData.locationName"
+                placeholder="Оберіть точку на карті або введіть назву вручну"
+                :maxlength="MAX_LOCATION_NAME_LENGTH"
+                clearable
+                @update:value="handleLocationNameInput"
+              />
+            </n-form-item>
+
+            <div
+              v-if="
+                isLocationNameManual &&
+                suggestedLocationName &&
+                suggestedLocationName !== formData.locationName.trim()
+              "
+              class="flex items-center gap-2 text-xs text-text-secondary"
+            >
+              <span>Визначено за картою:</span>
+              <button
+                type="button"
+                class="text-accent hover:underline cursor-pointer text-left"
+                @click="applySuggestedLocationName"
+              >
+                {{ suggestedLocationName }}
+              </button>
+            </div>
+          </div>
+
+          <MapPicker
+            :lat="formData.lat"
+            :lng="formData.lng"
+            @update:location="handleLocationSet"
+            @resolved-name="handleResolvedLocationName"
+          />
 
           <div class="flex items-center justify-between pt-2">
             <div>

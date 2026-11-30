@@ -19,6 +19,9 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { PaginationDto } from '../posts/dto/pagination.dto';
 import { OptionalJwtAuthGuard } from 'src/auth/guards/optional-jwt-auth.guard';
+import { TextSearchQueryDto } from 'src/search/dto/search-query.dto';
+import { DEFAULT_PAGINATION_LIMIT } from 'src/common/const/common.const';
+import { DEFAULT_SEARCH_PAGE } from 'src/search/constants/search.constants';
 
 const AVATAR_MAX_SIZE = 5 * 1024 * 1024;
 const COVER_MAX_SIZE = 10 * 1024 * 1024;
@@ -30,6 +33,20 @@ export class UsersController {
     private readonly postsService: PostsService,
     private readonly uploadService: UploadService,
   ) {}
+
+  @UseGuards(OptionalJwtAuthGuard)
+  @Get('search')
+  async searchUsers(
+    @Query() query: TextSearchQueryDto,
+    @CurrentUser('sub') currentUserId?: string,
+  ) {
+    return this.usersService.searchUsers(
+      query.q,
+      query.page ?? DEFAULT_SEARCH_PAGE,
+      query.limit ?? DEFAULT_PAGINATION_LIMIT,
+      currentUserId,
+    );
+  }
 
   @UseGuards(OptionalJwtAuthGuard)
   @Get(':username')

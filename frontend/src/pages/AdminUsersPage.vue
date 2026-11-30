@@ -1,97 +1,145 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { NButton, NInput, NPagination, NSelect, NSpin } from 'naive-ui'
+import { NButton, NInput, NPagination, NSelect, NSpin, useMessage } from 'naive-ui'
+import {
+  ADMIN_SEARCH_DEBOUNCE_MS,
+  ADMIN_USER_ROLE_OPTIONS,
+  ADMIN_USER_STATUS_OPTIONS,
+  ADMIN_USERS_PAGE_LIMIT,
+} from '../constants/admin.constants'
+import { routes } from '../routes/routes'
 import { AdminService } from '../services/AdminService'
+import type {
+  AdminUserRoleFilter,
+  AdminUserStatusFilter,
+} from '../types/types/admin.type'
+import type {
+  AdminUserItem,
+  AdminUsersQueryParams,
+} from '../types/interfaces/admin.interface'
 
 const router = useRouter()
+const message = useMessage()
 
-const users = ref<any[]>([])
+const users = ref<AdminUserItem[]>([])
 const loading = ref(false)
+const actionUserId = ref<string | null>(null)
 const error = ref('')
 const search = ref('')
-const status = ref('')
-const role = ref('')
+const status = ref<AdminUserStatusFilter | null>(null)
+const role = ref<AdminUserRoleFilter | null>(null)
 const page = ref(1)
 const total = ref(0)
 const totalPages = ref(0)
 
 let timer: ReturnType<typeof setTimeout> | undefined
+let requestCounter = 0
 
-const statusOptions = [
-  { label: 'Активні', value: 'active' },
-  { label: 'Заблоковані', value: 'banned' },
-]
-
-const roleOptions = [
-  { label: 'Користувач', value: 'user' },
-  { label: 'Адміністратор', value: 'admin' },
-]
-
-const params = computed(() => ({
-  search: search.value,
-  status: status.value,
-  role: role.value,
-  page: page.value,
-  limit: 20,
-}))
+const params = computed<AdminUsersQueryParams>(() => {
+  const query: AdminUsersQueryParams = {
+    page: page.value,
+    limit: ADMIN_USERS_PAGE_LIMIT,
+  }
+  const trimmed = search.value.trim()
+  if (trimmed) query.search = trimmed
+  if (status.value) query.status = status.value
+  if (role.value) query.role = role.value
+  return query
+})
 
 async function load() {
+  const currentRequest = ++requestCounter
   loading.value = true
   error.value = ''
 
   try {
     const { data } = await AdminService.getUsers(params.value)
+    if (currentRequest !== requestCounter) return
     users.value = data.items
     total.value = data.total
     totalPages.value = data.totalPages
   } catch (e: any) {
+    if (currentRequest !== requestCounter) return
     error.value = e.response?.data?.message || 'Не вдалося завантажити користувачів'
   } finally {
-    loading.value = false
+    if (currentRequest === requestCounter) {
+      loading.value = false
+    }
   }
 }
 
 watch([search, status, role], () => {
   page.value = 1
   clearTimeout(timer)
-  timer = setTimeout(load, 350)
+  timer = setTimeout(() => {
+    void load()
+  }, ADMIN_SEARCH_DEBOUNCE_MS)
 })
 
-watch(page, load)
+const handlePageChange = (nextPage: number) => {
+  page.value = nextPage
+  void load()
+}
 
-onMounted(load)
+onMounted(() => {
+  void load()
+})
 
-async function toggleBan(user: any) {
-  const action = user.isActive ? 'Забанити' : 'Розбанити'
+onBeforeUnmount(() => {
+  clearTimeout(timer)
+})
+
+async function toggleBan(user: AdminUserItem) {
+  const shouldBan = user.isActive
+  const action = shouldBan ? 'Заблокувати' : 'Розблокувати'
   if (!confirm(`${action} користувача @${user.username}?`)) return
 
+  actionUserId.value = user._id
   try {
-    const { data: updated } = await AdminService.setBan(user._id, user.isActive)
-    user.isActive = updated.isActive
+    await AdminService.setBan(user._id, shouldBan)
+    message.success(
+      shouldBan
+        ? `Користувача @${user.username} заблоковано`
+        : `Користувача @${user.username} розблоковано`
+    )
+    await load()
   } catch (e: any) {
-    alert(e.response?.data?.message || 'Операція не виконана')
+    message.error(e.response?.data?.message || 'Операція не виконана')
+  } finally {
+    actionUserId.value = null
   }
 }
 
-async function remove(user: any) {
+async function remove(user: AdminUserItem) {
   if (!confirm(`Видалити @${user.username}? Це незворотна дія.`)) return
 
+  actionUserId.value = user._id
   try {
     await AdminService.deleteUser(user._id)
+    message.success(`Користувача @${user.username} видалено`)
+    if (users.value.length === 1 && page.value > 1) {
+      page.value -= 1
+    }
     await load()
   } catch (e: any) {
-    alert(e.response?.data?.message || 'Не вдалося видалити користувача')
+    message.error(e.response?.data?.message || 'Не вдалося видалити користувача')
+  } finally {
+    actionUserId.value = null
   }
 }
 </script>
 
 <template>
-  <div class="min-h-screen bg-bg-primary py-8 text-text-primary">
+  <main class="min-h-screen bg-bg-primary py-8 text-text-primary">
     <div class="page-container">
       <div class="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <button class="mb-2 text-text-secondary hover:text-accent" @click="router.push('/admin')">
+          <button
+            type="button"
+            class="mb-2 text-text-secondary transition hover:text-accent cursor-pointer"
+            @click="router.push(routes.ADMIN)"
+          >
             ← До панелі
           </button>
           <h1 class="text-3xl font-bold">Користувачі</h1>
@@ -99,17 +147,33 @@ async function remove(user: any) {
         </div>
       </div>
 
-      <div class="mb-5 grid gap-3 md:grid-cols-[1fr_180px_160px]">
+      <div class="mb-5 grid gap-3 md:grid-cols-[1fr_180px_180px]">
         <n-input
           v-model:value="search"
           clearable
           placeholder="Пошук за ім’ям, username або email"
         />
-        <n-select v-model:value="status" clearable placeholder="Статус" :options="statusOptions" />
-        <n-select v-model:value="role" clearable placeholder="Роль" :options="roleOptions" />
+        <n-select
+          v-model:value="status"
+          clearable
+          placeholder="Статус"
+          :options="ADMIN_USER_STATUS_OPTIONS"
+        />
+        <n-select
+          v-model:value="role"
+          clearable
+          placeholder="Роль"
+          :options="ADMIN_USER_ROLE_OPTIONS"
+        />
       </div>
 
-      <p v-if="error" class="mb-4 text-red-400">{{ error }}</p>
+      <div
+        v-if="error"
+        class="mb-4 flex items-center justify-between rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-red-400"
+      >
+        <span>{{ error }}</span>
+        <n-button size="small" type="primary" ghost @click="load">Повторити</n-button>
+      </div>
 
       <div class="overflow-x-auto rounded-2xl border border-border bg-bg-secondary shadow-lg">
         <n-spin :show="loading">
@@ -130,16 +194,23 @@ async function remove(user: any) {
                 class="border-b border-border/70 last:border-0"
               >
                 <td class="p-4">
-                  <div class="font-semibold">{{ user.displayName }}</div>
-                  <div class="text-sm text-text-secondary">@{{ user.username }}</div>
+                  <router-link
+                    :to="`/profile/${encodeURIComponent(user.username)}`"
+                    class="group inline-block"
+                  >
+                    <div class="font-semibold transition group-hover:text-accent">
+                      {{ user.displayName }}
+                    </div>
+                    <div class="text-sm text-text-secondary">@{{ user.username }}</div>
+                  </router-link>
                 </td>
                 <td class="p-4 text-sm">{{ user.email }}</td>
-                <td class="p-4">
-                  <span :class="user.role === 'admin' ? 'text-accent' : 'text-text-secondary'">
-                    {{ user.role }}
+                <td class="p-4 text-sm">
+                  <span :class="user.role === 'admin' ? 'font-semibold text-accent' : 'text-text-secondary'">
+                    {{ user.role === 'admin' ? 'Адміністратор' : 'Користувач' }}
                   </span>
                 </td>
-                <td class="p-4">
+                <td class="p-4 text-sm">
                   <span :class="user.isActive ? 'text-green-400' : 'text-red-400'">
                     {{ user.isActive ? 'Активний' : 'Заблокований' }}
                   </span>
@@ -148,16 +219,17 @@ async function remove(user: any) {
                   <div class="flex justify-end gap-2">
                     <n-button
                       size="small"
-                      :disabled="user.role === 'admin'"
+                      :loading="actionUserId === user._id"
+                      :disabled="user.role === 'admin' || actionUserId === user._id"
                       @click="toggleBan(user)"
                     >
-                      {{ user.isActive ? 'Забанити' : 'Розбанити' }}
+                      {{ user.isActive ? 'Заблокувати' : 'Розблокувати' }}
                     </n-button>
                     <n-button
                       size="small"
                       type="error"
                       ghost
-                      :disabled="user.role === 'admin'"
+                      :disabled="user.role === 'admin' || actionUserId === user._id"
                       @click="remove(user)"
                     >
                       Видалити
@@ -177,8 +249,8 @@ async function remove(user: any) {
       </div>
 
       <div v-if="totalPages > 1" class="mt-5 flex justify-center">
-        <n-pagination v-model:page="page" :page-count="totalPages" />
+        <n-pagination :page="page" :page-count="totalPages" @update:page="handlePageChange" />
       </div>
     </div>
-  </div>
+  </main>
 </template>

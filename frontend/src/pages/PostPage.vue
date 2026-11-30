@@ -12,6 +12,7 @@ import CommentTree from '../components/comments/CommentTree.vue'
 import { COMMENTS_CONTEXT_KEY } from '../types/comment'
 import { useAuthStore } from '../stores/auth'
 import { getTagSlug, formatTagLabel } from '../utils/tag'
+import LocationBadge from '../components/LocationBadge.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -19,7 +20,7 @@ const router = useRouter()
 const { post, loading, error, fetchPost, deletePost, isAuthor } = usePost()
 const isDeleting = ref(false)
 const authStore = useAuthStore()
-const isAdmin = computed(() => authStore.user?.role === 'admin')
+const isAdmin = computed(() => authStore.isAdmin)
 
 const currentPostId = computed(() => String(route.params.id || ''))
 
@@ -176,6 +177,7 @@ const handleRootCommentSubmit = async (text: string) => {
 
           <div v-if="isAuthor(post) || isAdmin" class="flex gap-2">
             <n-button
+              v-if="isAuthor(post)"
               type="primary"
               ghost
               @click="router.push(`/post/${String((post as any)._id || post.id)}/edit`)"
@@ -229,20 +231,7 @@ const handleRootCommentSubmit = async (text: string) => {
             <span>{{ catchDetails.bait }}</span>
           </span>
 
-          <span
-            v-if="(post as any).isLocationHidden"
-            class="inline-flex items-center gap-1.5 bg-bg-primary border border-yellow-700/50 text-yellow-500 px-3 py-1.5 rounded-md text-sm font-medium"
-          >
-            <i class="fa-solid fa-lock"></i>
-            <span>Місце приховане</span>
-          </span>
-          <span
-            v-else-if="(post as any).location?.name || (post as any).locationName"
-            class="inline-flex items-center gap-1.5 bg-bg-primary border border-green-700/50 text-green-500 px-3 py-1.5 rounded-md text-sm font-medium"
-          >
-            <i class="fa-solid fa-location-dot"></i>
-            <span>{{ (post as any).location?.name || (post as any).locationName }}</span>
-          </span>
+          <LocationBadge :post="post" :is-author="isAuthor(post)" variant="chip" />
         </div>
 
         <div v-if="post.tags && post.tags.length > 0" class="flex flex-wrap gap-2 mb-6">

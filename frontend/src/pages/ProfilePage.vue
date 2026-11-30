@@ -3,11 +3,13 @@ import { ref, watch, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { NSpin, NResult, NButton } from 'naive-ui'
-import type { UserProfile } from '../types/types/profile.type'
+import type { ProfileContentTab } from '../types/types/profile.type'
+import type { UserProfile } from '../types/interfaces/profile.interface'
 import { ProfileService } from '../services/ProfileService'
 import ProfileHeader from '../components/profile/ProfileHeader.vue'
 import ProfileStats from '../components/profile/ProfileStats.vue'
 import UserPostsGrid from '../components/profile/UserPostsGrid.vue'
+import SavedPostsGrid from '../components/profile/SavedPostsGrid.vue'
 import EditProfileModal from '../components/profile/EditProfileModal.vue'
 
 const route = useRoute()
@@ -17,6 +19,7 @@ const profile = ref<UserProfile | null>(null)
 const loading = ref(true)
 const notFound = ref(false)
 const showEditModal = ref(false)
+const activeTab = ref<ProfileContentTab>('posts')
 
 const isOwner = computed(() => {
   if (!authStore.user || !profile.value) return false
@@ -27,6 +30,7 @@ const fetchProfile = async () => {
   const username = route.params.username as string
   if (!username) return
 
+  activeTab.value = 'posts'
   loading.value = true
   notFound.value = false
 
@@ -69,6 +73,10 @@ const handleFollowChanged = (payload: { isFollowing: boolean; delta: number }) =
     followersCount: profile.value.stats.followersCount + payload.delta,
   }
 }
+
+const handleOpenSaved = () => {
+  activeTab.value = 'saved'
+}
 </script>
 
 <template>
@@ -97,12 +105,48 @@ const handleFollowChanged = (payload: { isFollowing: boolean; delta: number }) =
           :profile="profile"
           :is-owner="isOwner"
           @edit="showEditModal = true"
+          @open-saved="handleOpenSaved"
           @follow-changed="handleFollowChanged"
         />
 
         <ProfileStats :stats="profile.stats" :username="profile.username" />
 
-        <UserPostsGrid :username="profile.username" />
+        <div v-if="isOwner" class="flex items-center justify-center sm:justify-start">
+          <div
+            class="inline-flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-border bg-bg-secondary p-1.5 shadow-inner"
+          >
+            <button
+              type="button"
+              class="flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-all duration-200 cursor-pointer sm:px-5"
+              :class="
+                activeTab === 'posts'
+                  ? 'bg-linear-to-r from-accent to-accent-2 text-bg-primary shadow-sm'
+                  : 'text-text-muted hover:bg-bg-tertiary hover:text-text-primary'
+              "
+              @click="activeTab = 'posts'"
+            >
+              <i class="fa-solid fa-fish text-xs"></i>
+              <span>Мої пости</span>
+            </button>
+
+            <button
+              type="button"
+              class="flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-all duration-200 cursor-pointer sm:px-5"
+              :class="
+                activeTab === 'saved'
+                  ? 'bg-linear-to-r from-accent to-accent-2 text-bg-primary shadow-sm'
+                  : 'text-text-muted hover:bg-bg-tertiary hover:text-text-primary'
+              "
+              @click="activeTab = 'saved'"
+            >
+              <i class="fa-regular fa-bookmark text-xs"></i>
+              <span>Збережені пости</span>
+            </button>
+          </div>
+        </div>
+
+        <SavedPostsGrid v-if="isOwner && activeTab === 'saved'" />
+        <UserPostsGrid v-else :username="profile.username" />
 
         <EditProfileModal
           v-if="isOwner"

@@ -1,5 +1,6 @@
 import { AxiosService } from './AxiosService'
-import type { UserProfile, UpdateProfilePayload } from '../types/types/profile.type'
+import type { UserProfile, UpdateProfilePayload } from '../types/interfaces/profile.interface'
+import type { SearchBucket, SearchUserItem } from '../types/interfaces/search.interface'
 
 export const ProfileService = {
   getByUsername(username: string) {
@@ -53,6 +54,12 @@ export const ProfileService = {
   getFollowing(username: string, cursor?: string) {
     return AxiosService.get(`/users/${encodeURIComponent(username)}/following`, {
       params: { limit: 20, ...(cursor ? { cursor } : {}) },
+    })
+  },
+
+  searchUsers(q: string, page = 1, limit = 20) {
+    return AxiosService.get<SearchBucket<SearchUserItem>>('/users/search', {
+      params: { q, page, limit },
     })
   },
 }

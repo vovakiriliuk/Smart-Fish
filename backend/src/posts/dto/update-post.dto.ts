@@ -6,6 +6,7 @@ import {
   IsArray,
   ArrayMaxSize,
   ValidateNested,
+  ValidateIf,
   IsUrl,
 } from 'class-validator';
 import { LocationDto } from './location.dto';
@@ -29,10 +30,11 @@ export class UpdatePostDto {
   @IsOptional()
   video?: string;
 
+  @ValidateIf((_, value) => value !== null && value !== undefined)
   @ValidateNested()
   @Type(() => LocationDto)
   @IsOptional()
-  location?: LocationDto;
+  location?: LocationDto | null;
 
   @ValidateNested()
   @Type(() => CatchDetailsDto)

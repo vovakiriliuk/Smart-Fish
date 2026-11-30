@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { AuthService } from '../services/AuthService'
 import type { User } from '../types/interfaces/user.interface'
 import type { LoginFormData, RegisterFormData } from '../types/types/auth.type'
+import { decodeJwtPayload } from '../utils/jwt'
 
 interface AuthState {
   user: User | null
@@ -14,7 +15,7 @@ export const useAuthStore = defineStore('auth', {
     try {
       const item = localStorage.getItem('user')
       if (item) savedUser = JSON.parse(item)
-    } catch (e) {
+    } catch {
       savedUser = null
     }
 
@@ -23,20 +24,24 @@ export const useAuthStore = defineStore('auth', {
       token: localStorage.getItem('token'),
     }
   },
+  getters: {
+    isAdmin(state): boolean {
+      if (!state.token) return false
+      if (state.user?.role === 'admin') return true
+      return decodeJwtPayload(state.token)?.role === 'admin'
+    },
+  },
   actions: {
     syncUserFromToken(token: string | null) {
       if (!token) return
-      try {
-        const payload = JSON.parse(atob(token.split('.')[1]))
-        this.user = {
-          ...(this.user || { username: '', displayName: '', email: '' }),
-          id: payload.sub,
-          role: payload.role,
-        }
-        localStorage.setItem('user', JSON.stringify(this.user))
-      } catch {
-        /* API will reject invalid tokens */
+      const payload = decodeJwtPayload(token)
+      if (!payload) return
+      this.user = {
+        ...(this.user || { username: '', displayName: '', email: '' }),
+        id: payload.sub,
+        role: payload.role,
       }
+      localStorage.setItem('user', JSON.stringify(this.user))
     },
     async login(credentials: LoginFormData) {
       const response = await AuthService.login(credentials)
@@ -59,6 +64,7 @@ export const useAuthStore = defineStore('auth', {
     setToken(token: string) {
       this.token = token
       localStorage.setItem('token', token)
+      this.syncUserFromToken(token)
     },
     clearSession() {
       this.user = null

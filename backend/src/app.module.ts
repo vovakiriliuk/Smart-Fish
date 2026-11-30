@@ -17,6 +17,7 @@ import { FollowsModule } from './follows/follows.module';
 import { TagsModule } from './tags/tags.module';
 import { AdminModule } from './admin/admin.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { SearchModule } from './search/search.module';
 import * as Joi from 'joi';
 
 @Module({
@@ -78,6 +79,7 @@ import * as Joi from 'joi';
     TagsModule,
     AdminModule,
     NotificationsModule,
+    SearchModule,
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 100 }]),
   ],
   controllers: [AppController],

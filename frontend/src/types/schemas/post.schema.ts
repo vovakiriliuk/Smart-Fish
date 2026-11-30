@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { MAX_LOCATION_NAME_LENGTH } from '../../constants/map.constants'
 
 export const createPostSchema = z.object({
   title: z
@@ -12,9 +13,17 @@ export const createPostSchema = z.object({
   length: z.number().min(0, "Довжина не може бути від'ємною").nullable().optional(),
   method: z.string().optional(),
   bait: z.string().optional(),
-  locationName: z.string().optional(),
+  locationName: z
+    .string()
+    .max(
+      MAX_LOCATION_NAME_LENGTH,
+      `Назва локації не може перевищувати ${MAX_LOCATION_NAME_LENGTH} символів`
+    )
+    .optional(),
+  lat: z.number().min(-90).max(90).nullable().optional(),
+  lng: z.number().min(-180).max(180).nullable().optional(),
   isLocationHidden: z.boolean().default(false),
-  tags: z.array(z.string()).default([]),
+  tags: z.array(z.string()).max(10, 'Максимум 10 тегів').default([]),
 })
 
 export type CreatePostInput = z.infer<typeof createPostSchema>
@@ -24,6 +33,16 @@ export const editPostSchema = z.object({
   species: z.string().max(100, 'Вид риби занадто довгий'),
   weight: z.number().nonnegative('Вага не може бути від’ємною').optional(),
   length: z.number().nonnegative('Довжина не може бути від’ємною').optional(),
+  locationName: z
+    .string()
+    .max(
+      MAX_LOCATION_NAME_LENGTH,
+      `Назва локації не може перевищувати ${MAX_LOCATION_NAME_LENGTH} символів`
+    )
+    .optional(),
+  lat: z.number().min(-90).max(90).nullable().optional(),
+  lng: z.number().min(-180).max(180).nullable().optional(),
+  isLocationHidden: z.boolean().default(false),
   tags: z.array(z.string()).max(10, 'Максимум 10 тегів'),
 })
 

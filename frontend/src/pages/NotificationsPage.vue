@@ -13,7 +13,7 @@ import {
 } from '@vicons/ionicons5'
 import { useNotificationStore } from '../stores/notifications'
 import { formatCommentDate } from '../utils/date'
-import type { NotificationItem } from '../types/types/notification.type'
+import type { NotificationItem } from '../types/interfaces/notification.interface'
 
 const router = useRouter()
 const notificationStore = useNotificationStore()

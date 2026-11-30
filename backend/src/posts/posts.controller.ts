@@ -21,6 +21,8 @@ import { OptionalJwtAuthGuard } from 'src/auth/guards/optional-jwt-auth.guard';
 import { UpdatePostDto } from './dto/update-post.dto';
 import { DEFAULT_PAGINATION_LIMIT } from 'src/common/const/common.const';
 import { FeedQueryDto } from './dto/feed-query.dto';
+import { TextSearchQueryDto } from 'src/search/dto/search-query.dto';
+import { DEFAULT_SEARCH_PAGE } from 'src/search/constants/search.constants';
 
 @Controller('posts')
 export class PostsController {
@@ -62,6 +64,20 @@ export class PostsController {
   ) {
     const limit = query.limit ?? DEFAULT_PAGINATION_LIMIT;
     return this.postsService.getPostsByTag(tag, limit, query.cursor, userId);
+  }
+
+  @UseGuards(OptionalJwtAuthGuard)
+  @Get('search')
+  async searchPosts(
+    @Query() query: TextSearchQueryDto,
+    @CurrentUser('sub') userId?: string,
+  ) {
+    return this.postsService.searchPosts(
+      query.q,
+      query.page ?? DEFAULT_SEARCH_PAGE,
+      query.limit ?? DEFAULT_PAGINATION_LIMIT,
+      userId,
+    );
   }
 
   @UseGuards(OptionalJwtAuthGuard)

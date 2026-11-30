@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { NButton, NTag, NIcon, useMessage } from 'naive-ui'
 import { CameraOutline } from '@vicons/ionicons5'
-import type { UserProfile } from '../../types/types/profile.type'
+import { routes } from '../../routes/routes'
+import type { UserProfile } from '../../types/interfaces/profile.interface'
 import { ProfileService } from '../../services/ProfileService'
 import { useAuthStore } from '../../stores/auth'
 
@@ -13,9 +15,11 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'edit'): void
+  (e: 'openSaved'): void
   (e: 'followChanged', payload: { isFollowing: boolean; delta: number }): void
 }>()
 
+const router = useRouter()
 const authStore = useAuthStore()
 const message = useMessage()
 
@@ -175,11 +179,33 @@ const handleCoverUpload = async (e: Event) => {
           />
         </div>
 
-        <div class="mt-2 sm:mt-0 flex gap-2">
-          <n-button v-if="isOwner" type="primary" secondary @click="emit('edit')">
-            <template #icon><i class="fa-solid fa-pen-to-square" /></template>
-            Редагувати профіль
-          </n-button>
+        <div class="mt-2 sm:mt-0 flex flex-wrap gap-2">
+          <template v-if="isOwner">
+            <n-button type="primary" @click="router.push(routes.CREATE_POST)">
+              <template #icon><i class="fa-solid fa-plus" /></template>
+              Створити пост
+            </n-button>
+
+            <n-button secondary @click="emit('openSaved')">
+              <template #icon><i class="fa-regular fa-bookmark" /></template>
+              Збережені
+            </n-button>
+
+            <n-button
+              v-if="authStore.isAdmin"
+              type="info"
+              secondary
+              @click="router.push(routes.ADMIN)"
+            >
+              <template #icon><i class="fa-solid fa-shield-halved" /></template>
+              Адмін-панель
+            </n-button>
+
+            <n-button type="primary" secondary @click="emit('edit')">
+              <template #icon><i class="fa-solid fa-pen-to-square" /></template>
+              Редагувати профіль
+            </n-button>
+          </template>
 
           <n-button
             v-else-if="authStore.token"

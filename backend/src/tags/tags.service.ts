@@ -8,6 +8,11 @@ import {
   escapeRegex,
 } from 'src/posts/utils/posts.utils';
 import { DEFAULT_PAGINATION_LIMIT } from 'src/common/const/common.const';
+import {
+  DEFAULT_SEARCH_PAGE,
+  MIN_SEARCH_QUERY_LENGTH,
+} from 'src/search/constants/search.constants';
+import { PaginatedSearchResult } from 'src/search/interfaces/search-result.interface';
 
 @Injectable()
 export class TagsService {
@@ -87,5 +92,76 @@ export class TagsService {
       .exec();
 
     return { data: tags };
+  }
+
+  async searchTagsPaginated(
+    q: string,
+    page = DEFAULT_SEARCH_PAGE,
+    limit = DEFAULT_PAGINATION_LIMIT,
+  ): Promise<PaginatedSearchResult<Record<string, unknown>>> {
+    const normalized = normalizeTagName(q);
+    if (normalized.length < MIN_SEARCH_QUERY_LENGTH) {
+      return {
+        data: [],
+        meta: { total: 0, page, limit, totalPages: 0, hasMore: false },
+      };
+    }
+
+    const skip = (page - 1) * limit;
+    const textFilter = {
+      postsCount: { $gt: 0 },
+      $text: { $search: normalized },
+    };
+
+    let [tags, total] = await Promise.all([
+      this.tagModel
+        .find(textFilter, { score: { $meta: 'textScore' } })
+        .select('name postsCount createdAt')
+        .sort({ score: { $meta: 'textScore' }, postsCount: -1, name: 1 })
+        .skip(skip)
+        .limit(limit)
+        .lean()
+        .exec(),
+      this.tagModel.countDocuments(textFilter).exec(),
+    ]);
+
+    if (total === 0) {
+      const regex = new RegExp(escapeRegex(normalized), 'i');
+      const regexFilter = {
+        name: { $regex: regex },
+        postsCount: { $gt: 0 },
+      };
+
+      [tags, total] = await Promise.all([
+        this.tagModel
+          .find(regexFilter)
+          .select('name postsCount createdAt')
+          .sort({ postsCount: -1, name: 1 })
+          .skip(skip)
+          .limit(limit)
+          .lean()
+          .exec(),
+        this.tagModel.countDocuments(regexFilter).exec(),
+      ]);
+    }
+
+    const cleanedTags = tags.map((tag) => {
+      const tagObj = { ...(tag as unknown as Record<string, unknown>) };
+      delete tagObj.score;
+      return tagObj;
+    });
+
+    const totalPages = total > 0 ? Math.ceil(total / limit) : 0;
+
+    return {
+      data: cleanedTags,
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages,
+        hasMore: page < totalPages,
+      },
+    };
   }
 }

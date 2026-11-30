@@ -1,6 +1,6 @@
 import { AxiosService } from './AxiosService'
-import type { CreatePostInput } from '../types/schemas/post.schema'
-import type { Post } from '../types/post'
+import type { CreatePostPayload, Post, UpdatePostPayload } from '../types/post'
+import type { SearchBucket } from '../types/interfaces/search.interface'
 
 export interface FeedQueryParams {
   sort?: 'popular' | 'latest'
@@ -19,7 +19,7 @@ export interface FeedResponse {
 }
 
 export const PostService = {
-  createPost(data: CreatePostInput) {
+  createPost(data: CreatePostPayload) {
     return AxiosService.post<Post>('/posts', data)
   },
 
@@ -27,7 +27,7 @@ export const PostService = {
     return AxiosService.get<Post>(`/posts/${id}`)
   },
 
-  updatePost(id: string, data: Partial<Post>) {
+  updatePost(id: string, data: UpdatePostPayload) {
     return AxiosService.patch<Post>(`/posts/${id}`, data)
   },
 
@@ -69,5 +69,11 @@ export const PostService = {
 
   getFollowingFeed(params?: FeedQueryParams) {
     return AxiosService.get<FeedResponse>('/posts/feed/following', { params })
+  },
+
+  searchPosts(q: string, page = 1, limit = 20) {
+    return AxiosService.get<SearchBucket<Post>>('/posts/search', {
+      params: { q, page, limit },
+    })
   },
 }

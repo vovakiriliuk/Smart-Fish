@@ -21,6 +21,7 @@ import { AdminUsersController } from './admin-users.controller';
 import { AdminModerationController } from './admin-moderation.controller';
 import { PostsModule } from '../posts/posts.module';
 import { CommentsModule } from '../comments/comments.module';
+import { RedisModule } from '../redis/redis.module';
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { CommentsModule } from '../comments/comments.module';
     ]),
     PostsModule,
     CommentsModule,
+    RedisModule,
   ],
   controllers: [
     AdminController,
