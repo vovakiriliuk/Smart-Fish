@@ -23,6 +23,8 @@ declare module 'vue' {
     Header: typeof import('./src/components/Header.vue')['default']
     ImageCarousel: typeof import('./src/components/ImageCarousel.vue')['default']
     LikeButton: typeof import('./src/components/LikeButton.vue')['default']
+    LocationBadge: typeof import('./src/components/LocationBadge.vue')['default']
+    MapPicker: typeof import('./src/components/MapPicker.vue')['default']
     Navbar: typeof import('./src/components/Navbar.vue')['default']
     NButton: typeof import('naive-ui')['NButton']
     NConfigProvider: typeof import('naive-ui')['NConfigProvider']
@@ -36,6 +38,7 @@ declare module 'vue' {
     ProfileStats: typeof import('./src/components/profile/ProfileStats.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
+    SavedPostsGrid: typeof import('./src/components/profile/SavedPostsGrid.vue')['default']
     TagAutocompleteInput: typeof import('./src/components/tags/TagAutocompleteInput.vue')['default']
     UserPostsGrid: typeof import('./src/components/profile/UserPostsGrid.vue')['default']
   }

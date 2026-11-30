@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { NSwitch } from 'naive-ui'
 import { PostService } from '../services/PostService'
 import { usePost } from '../composables/usePost'
 import { editPostSchema } from '../types/schemas/post.schema'
+import type { MapCoordinates } from '../types/interfaces/geocoding.interface'
+import { MAX_LOCATION_NAME_LENGTH } from '../constants/map.constants'
 import TagAutocompleteInput from '../components/tags/TagAutocompleteInput.vue'
+import MapPicker from '../components/MapPicker.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -15,6 +19,8 @@ const submitting = ref(false)
 const errorMessage = ref('')
 const existingImages = ref<string[]>([])
 const newFiles = ref<File[]>([])
+const isLocationNameManual = ref(false)
+const suggestedLocationName = ref('')
 
 const form = ref({
   text: '',
@@ -24,6 +30,8 @@ const form = ref({
   method: '',
   bait: '',
   locationName: '',
+  lat: null as number | null,
+  lng: null as number | null,
   isLocationHidden: false,
   tags: [] as string[],
 })
@@ -40,6 +48,8 @@ onMounted(async () => {
     }
 
     const details = post.catchDetails || {}
+    const initialLocationName = post.location?.name || post.locationName || ''
+
     form.value = {
       text: post.text || '',
       species: details.species || '',
@@ -47,8 +57,10 @@ onMounted(async () => {
       length: details.length == null ? '' : String(details.length),
       method: details.method || '',
       bait: details.bait || '',
-      locationName: post.location?.name || '',
-      isLocationHidden: Boolean(post.location?.isHidden),
+      locationName: initialLocationName,
+      lat: typeof post.location?.lat === 'number' ? post.location.lat : null,
+      lng: typeof post.location?.lng === 'number' ? post.location.lng : null,
+      isLocationHidden: Boolean(post.location?.isHidden ?? post.isLocationHidden),
       tags: Array.from(
         new Set(
           (post.tags || [])
@@ -57,6 +69,7 @@ onMounted(async () => {
         )
       ) as string[],
     }
+    isLocationNameManual.value = Boolean(initialLocationName.trim())
     existingImages.value = [...(post.images || [])]
   } catch (error: any) {
     errorMessage.value = error.response?.data?.message || 'Не вдалося завантажити публікацію.'
@@ -64,6 +77,37 @@ onMounted(async () => {
     loading.value = false
   }
 })
+
+const handleLocationNameInput = (event: Event) => {
+  const value = (event.target as HTMLInputElement).value
+  form.value.locationName = value
+  isLocationNameManual.value = value.trim().length > 0
+}
+
+const handleLocationSet = (location: MapCoordinates) => {
+  form.value.lat = location.lat
+  form.value.lng = location.lng
+
+  if (location.lat === null || location.lng === null) {
+    suggestedLocationName.value = ''
+    if (!isLocationNameManual.value) {
+      form.value.locationName = ''
+    }
+  }
+}
+
+const handleResolvedLocationName = (name: string) => {
+  suggestedLocationName.value = name
+  if (!isLocationNameManual.value) {
+    form.value.locationName = name
+  }
+}
+
+const applySuggestedLocationName = () => {
+  if (!suggestedLocationName.value) return
+  form.value.locationName = suggestedLocationName.value
+  isLocationNameManual.value = false
+}
 
 const handleFileChange = (event: Event) => {
   const files = Array.from((event.target as HTMLInputElement).files || [])
@@ -92,6 +136,10 @@ const submit = async () => {
     species: form.value.species,
     weight: form.value.weight === '' ? undefined : Number(form.value.weight),
     length: form.value.length === '' ? undefined : Number(form.value.length),
+    locationName: form.value.locationName,
+    lat: form.value.lat,
+    lng: form.value.lng,
+    isLocationHidden: form.value.isLocationHidden,
     tags,
   })
 
@@ -112,6 +160,18 @@ const submit = async () => {
       images.push(uploaded.url)
     }
 
+    const trimmedLocationName = (parsed.data.locationName || '').trim()
+    const hasCoordinates = parsed.data.lat != null && parsed.data.lng != null
+    const locationPayload =
+      trimmedLocationName || hasCoordinates || parsed.data.isLocationHidden
+        ? {
+            name: trimmedLocationName || undefined,
+            lat: hasCoordinates ? parsed.data.lat! : undefined,
+            lng: hasCoordinates ? parsed.data.lng! : undefined,
+            isHidden: parsed.data.isLocationHidden,
+          }
+        : null
+
     await PostService.updatePost(postId(), {
       text: parsed.data.text,
       images,
@@ -123,11 +183,8 @@ const submit = async () => {
         method: form.value.method || undefined,
         bait: form.value.bait || undefined,
       },
-      location: {
-        name: form.value.locationName || undefined,
-        isHidden: form.value.isLocationHidden,
-      },
-    } as any)
+      location: locationPayload,
+    })
 
     await router.push(`/post/${postId()}`)
   } catch (error: any) {
@@ -159,7 +216,7 @@ const submit = async () => {
         </div>
 
         <div
-          v-else-if="errorMessage && !form.text"
+          v-else-if="errorMessage && !form.text && existingImages.length === 0"
           class="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-red-400"
         >
           {{ errorMessage }}
@@ -188,14 +245,58 @@ const submit = async () => {
               Довжина (см)
               <input v-model="form.length" type="number" min="0" step="0.1" class="field" />
             </label>
-            <label>
+            <label class="sm:col-span-2">
               Принада
               <input v-model="form.bait" class="field" />
             </label>
-            <label>
-              Локація
-              <input v-model="form.locationName" class="field" />
-            </label>
+          </div>
+
+          <div class="rounded-lg border border-border bg-bg-primary p-4 space-y-4">
+            <div class="space-y-2">
+              <label class="block">
+                Локація
+                <input
+                  :value="form.locationName"
+                  :maxlength="MAX_LOCATION_NAME_LENGTH"
+                  placeholder="Оберіть точку на карті або введіть назву вручну"
+                  class="field"
+                  @input="handleLocationNameInput"
+                />
+              </label>
+
+              <div
+                v-if="
+                  isLocationNameManual &&
+                  suggestedLocationName &&
+                  suggestedLocationName !== form.locationName.trim()
+                "
+                class="flex items-center gap-2 text-xs text-text-secondary"
+              >
+                <span>Визначено за картою:</span>
+                <button
+                  type="button"
+                  class="text-accent hover:underline cursor-pointer text-left"
+                  @click="applySuggestedLocationName"
+                >
+                  {{ suggestedLocationName }}
+                </button>
+              </div>
+            </div>
+
+            <MapPicker
+              :lat="form.lat"
+              :lng="form.lng"
+              @update:location="handleLocationSet"
+              @resolved-name="handleResolvedLocationName"
+            />
+
+            <div class="flex items-center justify-between pt-2">
+              <div>
+                <span class="block text-sm font-medium">Приховати точну локацію</span>
+                <span class="text-xs text-text-secondary">Локацію бачитимете тільки ви</span>
+              </div>
+              <n-switch v-model:value="form.isLocationHidden" />
+            </div>
           </div>
 
           <div>

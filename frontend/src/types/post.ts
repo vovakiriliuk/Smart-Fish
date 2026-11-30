@@ -6,6 +6,39 @@ export interface PostAuthor {
   avatarUrl?: string | null
 }
 
+export interface PostLocation {
+  name?: string
+  lat?: number
+  lng?: number
+  isHidden?: boolean
+}
+
+export interface PostCatchDetailsPayload {
+  species?: string
+  weight?: number
+  length?: number
+  method?: string
+  bait?: string
+}
+
+export interface CreatePostPayload {
+  text: string
+  images?: string[]
+  video?: string
+  tags?: string[]
+  catchDetails?: PostCatchDetailsPayload
+  location?: PostLocation
+}
+
+export interface UpdatePostPayload {
+  text?: string
+  images?: string[]
+  video?: string
+  tags?: string[]
+  catchDetails?: PostCatchDetailsPayload
+  location?: PostLocation | null
+}
+
 export interface Post {
   _id?: string
   id?: string | number
@@ -21,9 +54,7 @@ export interface Post {
   bait?: string
   tags: string[]
   locationName?: string
-  location?: {
-    name: string
-  }
+  location?: PostLocation
   isLocationHidden?: boolean
   author?: PostAuthor
   text?: string

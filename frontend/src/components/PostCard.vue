@@ -5,6 +5,7 @@ import type { Post } from '../types/post'
 import { AxiosService } from '../services/AxiosService'
 import BookmarkButton from './BookmarkButton.vue'
 import ImageCarousel from './ImageCarousel.vue'
+import LocationBadge from './LocationBadge.vue'
 import { getTagSlug, formatTagLabel } from '../utils/tag.ts'
 
 const props = defineProps<{ post: Post }>()
@@ -155,14 +156,18 @@ const updateBookmark = (newValue: boolean) => {
       >
     </div>
 
-    <p class="mb-3 text-sm text-accent-2">
-      <span v-if="post.isLocationHidden" class="inline-flex items-center gap-1.5"
-        >Місце приховане <i class="fa-solid fa-lock"></i
-      ></span>
-      <span v-else-if="post.locationName" class="inline-flex items-center gap-1.5"
-        ><i class="fa-solid fa-location-dot"></i> {{ post.locationName }}</span
-      >
-    </p>
+    <div
+      v-if="
+        post.location?.isHidden ||
+        post.isLocationHidden ||
+        post.location?.name ||
+        post.locationName ||
+        (post.location?.lat != null && post.location?.lng != null)
+      "
+      class="mb-3"
+    >
+      <LocationBadge :post="post" variant="inline" />
+    </div>
 
     <div v-if="post.tags && post.tags.length > 0" class="mb-4 flex flex-wrap gap-2">
       <router-link

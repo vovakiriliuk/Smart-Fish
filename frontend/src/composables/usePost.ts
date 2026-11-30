@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import type { Post } from '../types/post'
 import { useAuthStore } from '../stores/auth'
 import { PostService } from '../services/PostService'
+import { decodeJwtPayload } from '../utils/jwt'
 
 export function usePost() {
   const post = ref<Post | null>(null)
@@ -43,11 +44,8 @@ export function usePost() {
     let currentUserId = String(user?._id || user?.id || user?.userId || '')
 
     if (!currentUserId) {
-      try {
-        const token = localStorage.getItem('token')
-        const payload = token?.split('.')[1]
-        if (payload) currentUserId = String(JSON.parse(atob(payload)).sub || '')
-      } catch {}
+      const payload = decodeJwtPayload(localStorage.getItem('token'))
+      if (payload?.sub) currentUserId = String(payload.sub)
     }
 
     const currentUsername = String(user?.username || user?.name || '')

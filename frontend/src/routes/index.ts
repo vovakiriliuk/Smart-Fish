@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { routes } from './routes'
 import PostPage from '../pages/PostPage.vue'
 import { useAuthStore } from '../stores/auth'
+import { decodeJwtPayload } from '../utils/jwt'
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -42,6 +43,10 @@ export const router = createRouter({
       component: () => import('../pages/RegisterPage.vue'),
     },
     {
+      path: '/post',
+      redirect: routes.CREATE_POST,
+    },
+    {
       path: routes.CREATE_POST,
       name: 'CreatePost',
       component: () => import('../pages/CreatePostPage.vue'),
@@ -76,6 +81,26 @@ export const router = createRouter({
       path: routes.SEARCH,
       name: 'Search',
       component: () => import('../pages/SearchPage.vue'),
+    },
+    {
+      path: routes.ABOUT,
+      name: 'About',
+      component: () => import('../pages/AboutPage.vue'),
+    },
+    {
+      path: routes.CONTACT,
+      name: 'Contact',
+      component: () => import('../pages/ContactPage.vue'),
+    },
+    {
+      path: routes.TERMS,
+      name: 'Terms',
+      component: () => import('../pages/TermsPage.vue'),
+    },
+    {
+      path: routes.PRIVACY,
+      name: 'Privacy',
+      component: () => import('../pages/PrivacyPage.vue'),
     },
     {
       path: routes.NOTIFICATIONS,
@@ -118,17 +143,15 @@ router.beforeEach((to) => {
 
   if (to.meta.requiresAdmin) {
     const token = localStorage.getItem('token')
-    if (!token) return routes.LOGIN
-
-    const user = useAuthStore().user as any
-    let role = user?.role
-    if (!role) {
-      try {
-        role = JSON.parse(atob(token.split('.')[1]))?.role
-      } catch {
-        role = undefined
+    if (!token) {
+      return {
+        path: routes.LOGIN,
+        query: { redirect: to.fullPath },
       }
     }
+
+    const authStore = useAuthStore()
+    const role = authStore.user?.role ?? decodeJwtPayload(token)?.role
 
     if (role !== 'admin') return routes.HOME
   }

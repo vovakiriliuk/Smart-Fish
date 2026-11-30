@@ -2,6 +2,7 @@ import { ref, unref, type MaybeRef } from 'vue'
 import { CommentService } from '../services/CommentService'
 import { useAuthStore } from '../stores/auth'
 import type { CommentItemType } from '../types/comment'
+import { decodeJwtPayload } from '../utils/jwt'
 
 export interface UseCommentsOptions {
   onCommentsCountChange?: (delta: number) => void
@@ -96,15 +97,11 @@ export function useComments(postId: MaybeRef<string>, options: UseCommentsOption
     let role = String(user?.role || '')
 
     if (!userId || !role) {
-      try {
-        const token = localStorage.getItem('token')
-        const payload = token?.split('.')[1]
-        if (payload) {
-          const decoded = JSON.parse(atob(payload))
-          if (!userId && decoded.sub) userId = String(decoded.sub)
-          if (!role && decoded.role) role = String(decoded.role)
-        }
-      } catch {}
+      const decoded = decodeJwtPayload(localStorage.getItem('token'))
+      if (decoded) {
+        if (!userId && decoded.sub) userId = String(decoded.sub)
+        if (!role && decoded.role) role = String(decoded.role)
+      }
     }
 
     return { userId, username, role, isAdmin: role === 'admin' }

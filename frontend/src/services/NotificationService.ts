@@ -2,7 +2,7 @@ import { AxiosService } from './AxiosService'
 import type {
   NotificationListResponse,
   UnreadCountResponse,
-} from '../types/types/notification.type'
+} from '../types/interfaces/notification.interface'
 
 export const NotificationService = {
   getNotifications(cursor?: string | null, limit?: number) {

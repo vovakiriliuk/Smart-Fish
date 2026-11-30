@@ -1,5 +1,5 @@
 import { AxiosService } from './AxiosService'
-import type { PopularTag, TagFeedResponse } from '../types/types/tag.type'
+import type { PopularTag, TagFeedResponse } from '../types/interfaces/tag.interface'
 
 export const TagService = {
   getPostsByTag(tag: string, cursor?: string | null) {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import type { ProfileStats } from '../../types/types/profile.type'
+import type { ProfileStats } from '../../types/interfaces/profile.interface'
 import FollowListModal from './FollowListModal.vue'
 
 const props = defineProps<{

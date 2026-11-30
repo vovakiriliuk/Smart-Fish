@@ -103,6 +103,7 @@
         "tsconfig": {
           "module": "ESNext",
           "moduleResolution": "Bundler",
+          "resolvePackageJsonExports": false,
           "target": "ES2023",
           "esModuleInterop": true,
           "isolatedModules": true,

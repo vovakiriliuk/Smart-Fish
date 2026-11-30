@@ -32,6 +32,11 @@ import {
   normalizeTags,
 } from './utils/posts.utils';
 import { FeedQueryDto, FeedSort } from './dto/feed-query.dto';
+import {
+  DEFAULT_SEARCH_PAGE,
+  MIN_SEARCH_QUERY_LENGTH,
+} from 'src/search/constants/search.constants';
+import { PaginatedSearchResult } from 'src/search/interfaces/search-result.interface';
 
 @Injectable()
 export class PostsService {
@@ -129,7 +134,7 @@ export class PostsService {
     }
 
     if (updatePostDto.location !== undefined) {
-      post.location = updatePostDto.location;
+      post.location = updatePostDto.location ?? undefined;
     }
 
     if (updatePostDto.catchDetails !== undefined) {
@@ -307,6 +312,7 @@ export class PostsService {
       const safeLocation = { ...location };
       delete safeLocation.lat;
       delete safeLocation.lng;
+      delete safeLocation.name;
       postObj.location = safeLocation;
     }
 
@@ -469,6 +475,74 @@ export class PostsService {
       cursor,
       currentUserId,
     );
+  }
+
+  async searchPosts(
+    q: string,
+    page = DEFAULT_SEARCH_PAGE,
+    limit = DEFAULT_PAGINATION_LIMIT,
+    currentUserId?: string,
+  ): Promise<PaginatedSearchResult<Record<string, unknown>>> {
+    const trimmed = q.trim();
+    if (trimmed.length < MIN_SEARCH_QUERY_LENGTH) {
+      return {
+        data: [],
+        meta: { total: 0, page, limit, totalPages: 0, hasMore: false },
+      };
+    }
+
+    const skip = (page - 1) * limit;
+    const textFilter = { $text: { $search: trimmed } };
+
+    let [posts, total] = await Promise.all([
+      this.postModel
+        .find(textFilter, { score: { $meta: 'textScore' } })
+        .sort({ score: { $meta: 'textScore' }, createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .populate('author', AUTHOR_POPULATE)
+        .exec(),
+      this.postModel.countDocuments(textFilter).exec(),
+    ]);
+
+    if (total === 0) {
+      const cleanTerm = trimmed.replace(/^#+/, '').trim();
+      if (cleanTerm.length >= MIN_SEARCH_QUERY_LENGTH) {
+        const regex = new RegExp(escapeRegex(cleanTerm), 'i');
+        const regexFilter = {
+          $or: [
+            { text: regex },
+            { tags: regex },
+            { 'catchDetails.species': regex },
+          ],
+        };
+
+        [posts, total] = await Promise.all([
+          this.postModel
+            .find(regexFilter)
+            .sort({ createdAt: -1, _id: -1 })
+            .skip(skip)
+            .limit(limit)
+            .populate('author', AUTHOR_POPULATE)
+            .exec(),
+          this.postModel.countDocuments(regexFilter).exec(),
+        ]);
+      }
+    }
+
+    const formattedPosts = await this.postProcessMany(posts, currentUserId);
+    const totalPages = total > 0 ? Math.ceil(total / limit) : 0;
+
+    return {
+      data: formattedPosts,
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages,
+        hasMore: page < totalPages,
+      },
+    };
   }
 
   private buildBaseFilter({

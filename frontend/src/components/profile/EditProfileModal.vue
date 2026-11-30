@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, reactive, watch } from 'vue'
 import { NModal, NForm, NFormItem, NInput, NSelect, NButton, useMessage } from 'naive-ui'
-import type { UserProfile, UpdateProfilePayload } from '../../types/types/profile.type'
+import type { UserProfile, UpdateProfilePayload } from '../../types/interfaces/profile.interface'
 import { ProfileService } from '../../services/ProfileService'
 import { experienceOptions, fishingTypeOptions } from '../../constants/profile.constants'
 

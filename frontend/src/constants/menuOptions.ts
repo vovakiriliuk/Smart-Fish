@@ -1,10 +1,15 @@
-export const menuOptions = [
-  { label: 'Post', key: '/post' },
-  { label: 'About', key: '/about' },
-  { label: 'Contact', key: '/contact' },
-  { label: 'Login', key: '/login' },
-  { label: 'Profile', key: '/profile' },
-  { label: 'Settings', key: '/settings' },
-  { label: 'Terms of Service', key: '/terms' },
-  { label: 'Privacy Policy', key: '/privacy' },
+import { routes } from '../routes/routes'
+import type { NavMenuOption } from '../types/interfaces/navigation.interface'
+
+export const headerNavOptions: NavMenuOption[] = [
+  { label: 'Створити пост', key: routes.CREATE_POST },
+  { label: 'Про нас', key: routes.ABOUT },
+  { label: 'Контакти', key: routes.CONTACT },
+]
+
+export const menuOptions: NavMenuOption[] = [
+  ...headerNavOptions,
+  { label: 'Збережені', key: routes.SAVED_POSTS },
+  { label: 'Правила спільноти', key: routes.TERMS },
+  { label: 'Конфіденційність', key: routes.PRIVACY },
 ]

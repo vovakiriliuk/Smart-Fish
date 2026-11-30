@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { NotificationService } from '../services/NotificationService'
-import type { NotificationItem } from '../types/types/notification.type'
+import type { NotificationItem } from '../types/interfaces/notification.interface'
 
 interface NotificationState {
   notifications: NotificationItem[]

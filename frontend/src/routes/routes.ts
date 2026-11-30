@@ -2,6 +2,10 @@ export const routes = {
   HOME: '/',
   FOLLOWING: '/following',
   SEARCH: '/search',
+  ABOUT: '/about',
+  CONTACT: '/contact',
+  TERMS: '/terms',
+  PRIVACY: '/privacy',
   LOGIN: '/login',
   REGISTER: '/register',
   PROFILE: '/profile/:username',
@@ -11,4 +15,4 @@ export const routes = {
   TAG_FEED: '/tags/:tag',
   ADMIN: '/admin',
   ADMIN_USERS: '/admin/users',
-};
+}
