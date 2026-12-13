@@ -101,10 +101,6 @@ VITE_API_URL=http://localhost:3000
 | frontend | `npm run build` | Production build |
 | frontend | `npm run preview` | Preview the production build |
 
-## Deployment
-
-Both services are deployed on [Railway](https://railway.app/). Environment variables are set in the Railway **Variables** tab, not in the repo.
-
 ## Contributing
 
 1. Create a branch from `main`: `git checkout -b feature/your-feature`
